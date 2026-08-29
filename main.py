@@ -66,7 +66,7 @@ def search_rema1000(query: str):
         return []
 
 
-def search_lidl_api(product_name: str):
+def search_lidl(product_name: str):
     """
     Fetches product data directly from Lidl's hidden JSON API.
     Bypasses HTML parsing completely.
@@ -119,20 +119,61 @@ def search_lidl_api(product_name: str):
 
     return "Error"
 
+def search_lidl_api(query: str, exact_target_name: str):
+    """
+    Searches Lidl's API.
+    """
+    # Replace spaces with '+' for the URL (e.g., "Penne Rigate" -> "Penne+Rigate")
+    formatted_query = query.replace(" ", "+")
+    
+    # Inject the query into the API URL
+    url = f"https://www.lidl.dk/q/api/search?q={formatted_query}&sort=price&fetchsize=48&locale=da_DK&assortment=DK&offset=0&version=2.1.0"
+    
+    headers = {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
+        "Accept": "*/*",
+        "Accept-Language": "da-DK,da;q=0.9,en-US;q=0.8,en;q=0.7"
+    }
+
+    try:
+        response = requests.get(url, headers=headers)
+        response.raise_for_status()
+        json_data = response.json()
+        
+        # Navigate the JSON tree 
+        products = json_data.get("items", [])
+        
+        for product in products:
+            gridbox_data = product.get("gridbox", {}).get("data", {})
+            if not gridbox_data:
+                continue
+
+            name_of_product = gridbox_data.get("fullTitle", "")
+
+            # Match against the exact name from your YAML config
+            if exact_target_name.lower() in name_of_product.lower():
+                price = gridbox_data.get("price", {}).get("price", 0.0)
+                return price
+
+        return "Not Found"
+    
+    except Exception as e:
+        print(f"Lidl Error: {e}")
+        return "Error"
 
 
 if __name__ == "__main__":
-    # result = search_rema1000("GRÆSK YOGHURT")
+    # result = search_rema1000("PENNE FULDKORN")
+    # print(result)
+
+    result = search_lidl_api("Combino Penne Rigate", "Combino Penne Rigate")
+    print(f"Price from Lidl API: {result}")
 
     # for item in result:
     #     print(f"Store: {item['store']}, Name: {item['name']}, Price: {item['price']}")
 
-    # url = "https://www.lidl.dk/h/fjerkrae/h10095753"
-    # product_name = "Hakket kyllingekød"
-    # result = search_lidl(url, product_name)
+
+
+    # target = "Hakket kyllingekød"
+    # result = search_lidl(target)
     # print(result)
-
-
-    target = "Hakket kyllingekød"
-    result = search_lidl_api(target)
-    print(result)
