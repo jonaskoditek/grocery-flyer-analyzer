@@ -1,22 +1,22 @@
 rema1000_watchlist:
 	- id: 98144
-		display_name: "Parboiled Ris (1kg)"
+			display_name: "Parboiled Ris (1kg)"
 	- id: 90330
-		display_name: "Fusilli Fuldkorn (500g)"
+			display_name: "Fusilli Fuldkorn (500g)"
 	- id: 90332
-		display_name: "Penne Fuldkorn (500g)"
+			display_name: "Penne Fuldkorn (500g)"
 	- id: 107912
-		display_name: "Kidney Bønner (410g)"
+			display_name: "Kidney Bønner (410g)"
 	- id: 108341
-		display_name: "Hakkede Tomater (400g)"
+			display_name: "Hakkede Tomater (400g)"
 	- id: 100425
-		display_name: "Majs (285g)"
+			display_name: "Majs (285g)"
 	- id: 40920
     	display_name: "Chili con carne (450g)"
   - id: 40774
       display_name: "Broccoliblanding (600g)"
 	- id: 40659
-		display_name: "Grøntsagsblanding (500g)"
+			display_name: "Grøntsagsblanding (500g)"
 
   
 
