@@ -1,6 +1,7 @@
 from bs4 import BeautifulSoup
 import requests
 import json
+from datetime import datetime, timezone
 
 def test_connection():
     headers = {
@@ -11,11 +12,11 @@ def test_connection():
     response = requests.get(url, headers=headers)
     print(f"Status Code: {response.status_code}")
 
-def search_rema1000(query: str):
+def search_rema1000(id: int, product_name: str = None):
     """
     Fetches product data from REMA 1000's internal JSON API.
     """
-    url = f"https://api.digital.rema1000.dk/api/search/products?query={query}&page=1&per_page=12"
+    url = f"https://api.digital.rema1000.dk/api/search/products?query={id}&page=1&per_page=1"
     headers = {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
         "Accept": "application/json"
@@ -27,31 +28,50 @@ def search_rema1000(query: str):
 
         # parse the JSON response
         json_data = response.json()
-        results = []
+
+        # save the json for debugging purposes
+        with open("rema1000_response.json", "w", encoding="utf-8") as f:
+            json.dump(json_data, f, ensure_ascii=False, indent=4)
 
         # Access the list of products located in the "data" array
         products = json_data.get('data', [])
 
-        for item in products[:3]:
-            name = item.get('name', 'Unknown')
-            details = item.get('underline', '')
-            full_name = f"{name} ({details})" if details else name
+        if not products:
+            return {"name": product_name, "status": "Not Found", "price": 0.0}
 
-            # The price is stored in a list called 'prices'. Take the first active price.
-            price_list = item.get('prices', [])
-            price = 0.0
+        item = products[0]  # Take the first product from the list
+        name = item.get('name', 'Unknown')
 
-            if price_list:
-                # Grab the first price object in the array
-                price = price_list[0].get('price', 0.0)
+        details = item.get('underline', '')
+        full_name = f"{name} ({details})" if details else name
+        prices_array = item.get('prices', [])
 
-            results.append({
-                "store" : "REMA 1000",
-                "name" : full_name.title(),
-                "price" : price
-            })
+        now = datetime.now(timezone.utc)
+        is_on_sale = False 
+        normal_price = 0.0
+        current_price = 0.0
 
-        return results
+        for price_object in prices_array:
+            start_date_str = datetime.fromisoformat(price_object.get('starting_at'))
+            end_date_str = datetime.fromisoformat(price_object.get('ending_at'))
+
+            if start_date_str <= now <= end_date_str:
+                is_on_sale = price_object.get("is_campaign")
+                current_price = price_object.get("price")
+
+            elif price_object.get("is_campaign") == False:
+                normal_price = price_object.get("price")
+
+            if is_on_sale and normal_price:
+                savings = normal_price - current_price
+                status_text = f"🚨 DEAL! {current_price} DKK (Saves {savings:.2f} DKK), Normal price: {normal_price} DKK"
+            else: 
+                status_text = f"✅ {current_price} DKK"
+            
+        return {
+            "status" : status_text,
+            "price" : current_price
+        }
 
     except requests.exceptions.RequestException as e:
         print(f"Network error fetching from REMA1000: {e}")
@@ -163,11 +183,11 @@ def search_lidl_api(query: str, exact_target_name: str):
 
 
 if __name__ == "__main__":
-    # result = search_rema1000("PENNE FULDKORN")
-    # print(result)
+    result = search_rema1000("400546", "HK. GRISEKØD 8-12%")
+    print(result)
 
-    result = search_lidl_api("Combino Penne Rigate", "Combino Penne Rigate")
-    print(f"Price from Lidl API: {result}")
+    # result = search_lidl_api("Combino Penne Rigate", "Combino Penne Rigate")
+    # print(f"Price from Lidl API: {result}")
 
     # for item in result:
     #     print(f"Store: {item['store']}, Name: {item['name']}, Price: {item['price']}")
