@@ -1,23 +1,177 @@
+
 rema1000_watchlist:
-	- id: 98144
-			display_name: "Parboiled Ris (1kg)"
-	- id: 90330
-			display_name: "Fusilli Fuldkorn (500g)"
-	- id: 90332
-			display_name: "Penne Fuldkorn (500g)"
-	- id: 107912
-			display_name: "Kidney Bønner (410g)"
-	- id: 108341
-			display_name: "Hakkede Tomater (400g)"
-	- id: 100425
-			display_name: "Majs (285g)"
-	- id: 40920
-    	display_name: "Chili con carne (450g)"
+  - id: 98144
+    display_name: "Parboiled Ris (1kg)"
+  - id: 90330
+    display_name: "Fusilli Fuldkorn (500g)"
+  - id: 90332
+    display_name: "Penne Fuldkorn (500g)"
+  - id: 107912
+    display_name: "Kidney Bønner (410g)"
+  - id: 108341
+    display_name: "Hakkede Tomater (400g)"
+  - id: 100425
+    display_name: "Majs (285g)"
+  - id: 40920
+    display_name: "Chili con carne (450g)"
   - id: 40774
-      display_name: "Broccoliblanding (600g)"
-	- id: 40659
-			display_name: "Grøntsagsblanding (500g)"
+    display_name: "Broccoliblanding (600g)"
+  - id: 40659
+    display_name: "Grøntsagsblanding (500g)"
+  - id: 20494
+    display_name: "LETMÆLK 1,5% FEDT"
+  - id: 20500
+    display_name: "LETMÆLK 1,5%"
+  - id: 25751
+    display_name: "SMØR (200g)"
+  - id: 25511
+    display_name: "LURPAK SMØR (200g)"
+  - id: 20062
+    display_name: "SMØRBAR BLOK (200g)"
+  - id: 21649
+    display_name: "SMØR (200g)"
 
-  
+  - id: 23400
+    display_name: "SKYR NATUREL (1000g)"
+  - id: 413283
+    display_name: "GRÆSK YOGHURT 2% (1000g)"
+  - id: 24015
+    display_name: "VANILJE (1000g)"
+  - id: 24018
+    display_name: "PASSION & BANAN (1000g)"
+  - id: 20252
+    display_name: "SKOVBÆR (1000g)"
+  - id: 220032
+    display_name: "SKRABEÆG (15 stk.)"
+  - id: 224233
+    display_name: "SKRABEÆG (10 stk.)"
+  - id: 30018
+    display_name: "TUN I VAND (140g)"
+  - id: 110155
+    display_name: "EKS. JOMFRU OLIVENOLIE (750ml)"
 
+  - id: 62632
+    display_name: "SØDMÆLKSBRØD (600g)"
+  - id: 63143
+    display_name: "FEMKORNSBRØD (625g)"
+  - id: 360880
+    display_name: "SKAGENSBRØD (515g)"
+  - id: 360657
+    display_name: "GRØDBRØD (500g)"
+  - id: 360720
+    display_name: "TREKORNSBRØD (515g)"
+  - id: 360715
+    display_name: "MORMORBRØD (515g)"
+  - id: 63144
+    display_name: "GILLELEJE HAVN (750g)"
+  - id: 61528
+    display_name: "BARBARAS (850g)"
+  - id: 61201
+    display_name: "SOLSIKKERUGBRØD (500g)"
+  - id: 63147
+    display_name: "FANØ (750g)"
+  - id: 61508
+    display_name: "SOLSIKKERUGBRØD (950g)"
+  - id: 60033
+    display_name: "SOLSIKKERUGBRØD (750g)"
+  - id: 61117
+    display_name: "BAGERENS BEDSTE (600g)"
+  - id: 60601
+    display_name: "GULERODSRUGBRØD (925g)"
+  - id: 61505
+    display_name: "SOLSIKKERUGBRØD (475g)"
+  - id: 61527
+    display_name: "SOLSIKKERUGBRØD (1080g)"
+  - id: 61114
+    display_name: "SOLSIKKERUGBRØD (600g)"
+  - id: 61534
+    display_name: "SANDWICHRUGBRØD (810g)"
+  - id: 60744
+    display_name: "HERKULES (1000g)"
+  - id: 60166
+    display_name: "KERNERUG (575g)"
 
+  - id: 400546
+    display_name: "HK. GRISEKØD 8-12% (500g)"
+  - id: 404900
+    display_name: "HK. KYLLINGEKØD 4-7% (400g)"
+  - id: 400552
+    display_name: "HK. GRIS & KALV 8-12% (500g)"
+  - id: 404899
+    display_name: "HK. KYLLINGEKØD 7-10% (400g)"
+  - id: 400554
+    display_name: "HK. GRIS & KALV 4-7% (400g)"
+  - id: 401001
+    display_name: "HK. GRISEKØD 8-12% (400g)"
+  - id: 404995
+    display_name: "KYLLINGEBRYSTFILET (450g)"
+  - id: 404997
+    display_name: "KYLLINGEBRYSTFILET (280g)"
+  - id: 404903
+    display_name: "KYLLINGELÅRFILET (400g)"
+  - id: 404994
+    display_name: "KYLLINGEINDERFILET (300g)"
+
+  - id: 410207
+    display_name: "HAMBURGERRYG (140g)"
+  - id: 412026
+    display_name: "ITALIENSK SKINKE (100g)"
+  - id: 410202
+    display_name: "KOGT SKINKE (140g)"
+  - id: 410203
+    display_name: "KYLLINGEBRYST (120g)"
+  - id: 411529
+    display_name: "KYLLING SANDWICHSK. (90g)"
+  - id: 411513
+    display_name: "HAMBURGERRYG (90g)"
+  - id: 411266
+    display_name: "KYLLING SANDWICHSK. (90g)"
+  - id: 413970
+    display_name: "HAMBURGERRYG (80g)"
+  - id: 410204
+    display_name: "RØGET FILET (120g)"
+  - id: 411581
+    display_name: "KYLLING NATUREL (125g)"
+  - id: 410201
+    display_name: "KALKUNBRYST (120g)"
+  - id: 411530
+    display_name: "KYLLINGEBRYST M/PEBER (90g)"
+  - id: 411582
+    display_name: "KYLLING PROVENCE (125g)"
+  - id: 410216
+    display_name: "TYSK LANDSKINKE (100g)"
+  - id: 410215
+    display_name: "PEBERSKINKE (100g)"
+
+  - id: 450072
+    display_name: "RIBERHUS ML 45+ (240g)"
+  - id: 451106
+    display_name: "ML SKIVEOST 45+ (300g)"
+  - id: 451112
+    display_name: "GOUDA SKIVEOST 48+ (300g)"
+  - id: 451105
+    display_name: "MILD SKIVEOST 30+ (300g)"
+  - id: 451103
+    display_name: "ML SKIVEOST 45+ (300g)"
+  - id: 450591
+    display_name: "KLOVBORG 45+ (552g)"
+  - id: 450662
+    display_name: "GOUDA OST (450g)"
+  - id: 450286
+    display_name: "KRONEKILDE 45+ ML (651g)"
+  - id: 450113
+    display_name: "SAMSØ OST 45+ (425g)"
+  - id: 450812
+    display_name: "GULDOST ML 45+ (585g)"
+  - id: 451653
+    display_name: "EMMENTALER (400g)"
+  - id: 450115
+    display_name: "SAMSØ MILD 30+ (585g)"
+  - id: 450287
+    display_name: "KRONEKILDE 30+ MILD MK (651g)"
+  - id: 450285
+    display_name: "KRONEKILDE 30+ ML (651g)"
+  - id: 450723
+    display_name: "RIBERHUS ML 45+ (468g)"
+  - id: 450284
+    display_name: "KRONEKILDE 45+ L (604g)"

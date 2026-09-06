@@ -1,0 +1,120 @@
+from bs4 import BeautifulSoup
+import yaml
+import requests
+import json
+
+class LidlScraper:
+    def __init__(self):
+        self.session = requests.Session()
+        self.session.headers.update(
+            {
+                "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
+                "Accept": "*/*"
+            }
+        )
+
+    def search_lidl_api(self, query: str, exact_target_name: str):
+        """
+        Searches Lidl's API.
+        """
+        # Replace spaces with '+' for the URL (e.g., "Penne Rigate" -> "Penne+Rigate")
+        formatted_query = query.replace(" ", "+")
+        
+        # Inject the query into the API URL
+        url = f"https://www.lidl.dk/q/api/search?q={formatted_query}&sort=price&fetchsize=48&locale=da_DK&assortment=DK&offset=0&version=2.1.0"
+        
+
+        response = requests.get(url, headers=self.session.headers)
+        response.raise_for_status()
+        json_data = response.json()
+        
+        # Navigate the JSON tree 
+        products = json_data.get("items", [])
+        
+        for product in products:
+            gridbox_data = product.get("gridbox", {}).get("data", {})
+            if not gridbox_data:
+                continue
+
+            name_of_product = gridbox_data.get("fullTitle", "")
+
+            # Match against the exact name from your YAML config
+            if exact_target_name.lower() in name_of_product.lower():
+                price = gridbox_data.get("price", {}).get("price", 0.0)
+                return price
+
+        return "Not Found"
+        
+    def get_all_flyer_deals(self):
+        """
+        Fetches ALL current deals/flyer items by paginating through the empty search query.
+        """
+        print("Fetching all current Lidl deals...")
+        all_deals = []
+        offset = 0
+        fetchsize = 100
+        
+        while True:
+            url = f"https://www.lidl.dk/q/api/search?assortment=DK&locale=da_DK&sort=price&fetchsize={fetchsize}&offset={offset}&version=2.1.0"
+            
+            try:
+                response = self.session.get(url)
+                response.raise_for_status()
+                json_data = response.json()
+                
+                items = json_data.get("items", [])
+                if not items:
+                    break # No more items, we've reached the end
+                    
+                for item in items:
+                    gridbox_data = item.get("gridbox", {}).get("data", {})
+                    if not gridbox_data:
+                        continue
+                        
+                    name = gridbox_data.get("fullTitle", "Unknown")
+                    price_info = gridbox_data.get("price", {})
+                    
+                    price = price_info.get("price", 0.0)
+                    weight = price_info.get("packaging", {}).get("text", "")
+                    price_per_unit = price_info.get("basePrice", {}).get("text", "")
+                    
+                    # Try to see if it's a specific campaign (like "weekendpriser")
+                    campaigns = gridbox_data.get("meta", {}).get("campaignPaths", [])
+                    campaign_name = campaigns[0][0].get("name", "Ugens Tilbud") if campaigns and campaigns[0] else "Ugens Tilbud"
+
+                    all_deals.append({
+                        "store": "Lidl",
+                        "name": name,
+                        "price": price,
+                        "weight": weight,
+                        "price_per_unit": price_per_unit,
+                        "campaign": campaign_name
+                    })
+                
+                print(f"Fetched {len(all_deals)} items so far...")
+                offset += fetchsize
+                
+            except Exception as e:
+                print(f"Lidl Error fetching deals at offset {offset}: {e}")
+                break
+                
+        return all_deals
+
+    def fetch_all_lidl_deals(self, query: str):
+
+        url = f"https://www.lidl.dk/q/api/search?assortment=DK&locale=da_DK&sort=price&fetchsize=48&offset=0&version=2.1.0"
+
+        try:
+            response = requests.get(url, headers=self.session.headers)
+            response.raise_for_status()
+            json_data = response.json()
+
+            with open("lidl_deals.json", "w") as f:
+                json.dump(json_data, f, indent=4)
+                 
+            return "Success"
+
+        except Exception as e:
+            print(f"Lidl Error: {e}")
+            
+

@@ -1,0 +1,156 @@
+import requests
+import json
+from datetime import datetime, timezone
+import yaml
+import concurrent.futures
+
+
+class Rema1000Scraper:
+    def __init__(self):
+        self.session = requests.Session()
+        self.session.headers.update(
+        {
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
+            "Accept": "application/json"
+        })
+
+
+    def search_rema1000(self, id: int, product_name: str = None, session: requests.Session = None):
+        """
+        Fetches product data from REMA 1000's internal JSON API.
+        """
+        url = f"https://api.digital.rema1000.dk/api/search/products?query={id}&page=1&per_page=1"
+
+
+        try:
+            # If a session is provided, use it to reuse the connection. Otherwise use requests.get
+            if self.session:
+                response = self.session.get(url)
+            else:
+                response = requests.get(url, headers=self.session.headers)
+                
+            response.raise_for_status() # Raise an error if the request fails
+
+            # parse the JSON response
+            json_data = response.json()
+
+            # save the json for debugging purposes
+            with open("rema1000_response.json", "w", encoding="utf-8") as f:
+                json.dump(json_data, f, ensure_ascii=False, indent=4)
+
+            # Access the list of products located in the "data" array
+            products = json_data.get('data', [])
+
+            if not products:
+                return {"name": product_name, "status": "Not Found", "price": 0.0}
+
+            item = products[0]  # Take the first product from the list
+            name = item.get('name', 'Unknown')
+
+            details = item.get('underline', '')
+            full_name = f"{name} ({details})" if details else name
+            prices_array = item.get('prices', [])
+
+            now = datetime.now(timezone.utc)
+            is_on_sale = False 
+            normal_price = 0.0
+            current_price = 0.0
+
+            for price_object in prices_array:
+                start_date_str = datetime.fromisoformat(price_object.get('starting_at'))
+                end_date_str = datetime.fromisoformat(price_object.get('ending_at'))
+
+                if start_date_str <= now <= end_date_str:
+                    is_on_sale = price_object.get("is_campaign")
+                    current_price = price_object.get("price")
+
+                elif price_object.get("is_campaign") == False:
+                    normal_price = price_object.get("price")
+
+                if is_on_sale and normal_price:
+                    savings = normal_price - current_price
+                    status_text = f"🚨 DEAL! {current_price} DKK (Saves {savings:.2f} DKK), Normal price: {normal_price} DKK"
+                else: 
+                    status_text = f"✅ {current_price} DKK"
+                
+            return {
+                "status" : status_text,
+                "price" : current_price,
+                "savings": savings if is_on_sale and normal_price else 0.0
+            }
+
+        except requests.exceptions.RequestException as e:
+            print(f"Network error fetching from REMA1000: {e}")
+            return []
+
+        except ValueError as e:
+            print("Error: REMA 1000 did not return valid JSON.")
+            return []
+
+        except KeyError as e:
+            print(f"Error parsing Rema 1000 data. Missing key: {e}")
+            return []
+
+    def print_deals_table(self, deals):
+        if not deals:
+            print("No deals found.")
+            return
+            
+        print("\n" + "="*90)
+        print(f"{'🛒 FOUND DEALS':^90}")
+        print("="*90)
+        print(f"{'Product Name':<35} | {'Status'}")
+        print("-" * 90)
+        
+        for deal in deals:
+            name = deal.get("name", "")[:34]
+            status = deal.get("status", "")
+            print(f"{name:<35} | {status}")
+
+    def check_item(self, item):
+        item_id = item.get("id")
+        item_name = item.get("display_name")
+        scan_result = self.search_rema1000(item_id, item_name)
+        print(f"Scanned {item_name}: {scan_result}")
+        
+        if scan_result and "DEAL" in scan_result.get("status", ""):
+            return {
+                "name": item_name,
+                "price": scan_result.get("price"),
+                "savings": scan_result.get("savings"),
+                "status": scan_result.get("status")
+            }
+        return None
+
+    def fetch_all_deals_fast(self, watchlist):
+        """Fetches all items in the watchlist at the same time using threads."""
+        session = requests.Session()
+        deals_found = []
+
+        # This runs up to 20 requests at the exact same time
+        with concurrent.futures.ThreadPoolExecutor(max_workers=20) as executor:
+            results = executor.map(self.check_item, watchlist)
+
+        for res in results:
+            if res:
+                deals_found.append(res)
+                
+        return deals_found
+
+    def analyze_rema_watchlist(self, watchlist_path: str):
+        """
+        Analyzes a list of products from REMA 1000 and returns list of items on sale with their prices and savings.
+        """
+        # open the watchlist yaml 
+        with open(watchlist_path, "r", encoding="utf-8") as f:
+            config = yaml.safe_load(f)   
+            
+        watchlist = config.get("rema1000_watchlist", [])
+        deals = []
+
+        deals = self.fetch_all_deals_fast(watchlist)
+        # sort the deals
+        deals.sort(key=lambda x: x.get("savings", 0), reverse=True)
+
+        self.print_deals_table(deals)
+        return deals

@@ -1,0 +1,53 @@
+basket:
+  - id: chicken_meat
+    display_name: Hakket Kyllingekød (400g)
+    rema1000:
+        search_query: hakket kylling
+    lidl:
+        category_url: https://www.lidl.dk/q/api/category/h/fjerkrae/h10095753?assortment=DK&locale=da_DK&version=v2.0.0
+        exact_name: Hakket kyllingekød
+
+  - id: greek_yoghurt
+    display_name: Græsk Yoghurt 10% (1kg)
+    rema1000:
+        search_query: græsk yoghurt 10%
+    lidl:
+        category_url: https://www.lidl.dk/q/api/category/c/mejeri-koel/s10068383?assortment=DK&locale=da_DK&version=v2.0.0
+        exact_name: Græsk yoghurt 10%
+
+  - id: rice
+    display_name: Rice
+    rema1000:
+        search_query: PARBOILED RIS
+    lidl:
+        category_url: https://www.lidl.dk/q/api/category/c/ris/s100683
+        exact_name: Parboiled Ris
+
+  - id: pasta
+    display_name: Pasta
+    rema1000:
+        search_query: PENNE FULDKORN
+    lidl:
+        category_url: https://www.lidl.dk/q/api/category/c/pasta/s100683
+        exact_name: Penne Rigate
+
+
+# rema list: 
+
+# BROCCOLIBLANDING, 600 GR, Varenummer: 40774
+
+# CHILI CON CARNE, 450 GR., Varenummer: 40920
+
+# GRØNTSAGSBLANDING, 500 GR., Varenummer: 40659
+
+# MAJS, 285 GR., Varenummer: 100425
+
+# HAKKEDE TOMATER, 400 GR., Varenummer: 108341
+
+# KIDNEY BØNNER, 410 GR., Varenummer: 107912
+
+# PENNE FULDKORN, 500 GR. / Varenummer: 90332
+
+# FUSILLI FULDKORN, 500 GR. / REMA 1000, Varenummer: 90330
+
+# PARBOILED RIS, 1 KG. / REMA 1000, Varenummer: 98144
