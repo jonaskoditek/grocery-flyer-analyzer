@@ -2,6 +2,9 @@ from bs4 import BeautifulSoup
 import yaml
 import requests
 import json
+import re
+
+from utils.llm_utils import analyze_deals_with_llm
 
 class LidlScraper:
     def __init__(self):
@@ -64,7 +67,7 @@ class LidlScraper:
                 
                 items = json_data.get("items", [])
                 if not items:
-                    break # No more items, we've reached the end
+                    break # No more items, reached the end
                     
                 for item in items:
                     gridbox_data = item.get("gridbox", {}).get("data", {})
@@ -73,22 +76,20 @@ class LidlScraper:
                         
                     name = gridbox_data.get("fullTitle", "Unknown")
                     price_info = gridbox_data.get("price", {})
+                    image_url = gridbox_data.get("image", {})
+                    item_id = gridbox_data.get("itemId", "Unknown")
                     
                     price = price_info.get("price", 0.0)
                     weight = price_info.get("packaging", {}).get("text", "")
                     price_per_unit = price_info.get("basePrice", {}).get("text", "")
                     
-                    # Try to see if it's a specific campaign (like "weekendpriser")
-                    campaigns = gridbox_data.get("meta", {}).get("campaignPaths", [])
-                    campaign_name = campaigns[0][0].get("name", "Ugens Tilbud") if campaigns and campaigns[0] else "Ugens Tilbud"
-
                     all_deals.append({
-                        "store": "Lidl",
+                        "id": item_id,
                         "name": name,
                         "price": price,
                         "weight": weight,
                         "price_per_unit": price_per_unit,
-                        "campaign": campaign_name
+                        "image_url": image_url
                     })
                 
                 print(f"Fetched {len(all_deals)} items so far...")
@@ -116,5 +117,56 @@ class LidlScraper:
 
         except Exception as e:
             print(f"Lidl Error: {e}")
-            
+
+    def format_recommended_items(self, llm_output: str, all_deals: list):
+        """
+        Parses the LLM output to extract JSON with the recommended items. Validates every item against 
+        original scraped deals, and returns the final validated list of recommended items.
+
+        inputs:
+        - llm_output: str - The raw output from the LLM, expected to contain a JSON list of recommended items.
+        - original_deals: list - The original list of deals scraped from Lidl's API.
+
+        returns:
+        - validated_deals: list - A list of validated recommended deals, each containing the product id, name, price, status, image url, and reason.
+        """
+
+        # Parse the LLM output to extract the JSON list of recommended items
+        cleaned_json = re.sub(r"^```json\s*|\s*```$", "", llm_output.strip(), flags=re.MULTILINE)
+
+        try:
+            recommended_items = json.loads(cleaned_json)
+        except json.JSONDecodeError as e:
+            print(f"❌ Error: Failed to parse the LLM output as JSON. Details: {e}")
+            return []
+
+        # Create a hash table for fast lookup
+        all_deals_hash_table = {int(item["id"]): item for item in all_deals}
+
+        validated_deals = []
+
+        for item in recommended_items:
+            item_id = int(item.get("id"))
+
+            # Hallucination check
+            if item_id not in all_deals_hash_table:
+                print(f"❌ Warning: Item with ID {item_id} not found in the original deals. This might be a hallucination by the LLM.")
+                continue
+
+            validated_deals.append(all_deals_hash_table[item_id])
+
+        return validated_deals
+
+    def analyze_lidl_deals(self):
+        all_deals = self.get_all_flyer_deals()
+
+        llm_recommendations = analyze_deals_with_llm(all_deals)
+
+        validated_recommendations = self.format_recommended_items(llm_recommendations, all_deals)
+
+        # print the recommendations in a user-friendly format
+        print("\n" + "="*50)
+        print("🤖 GEMINI RECOMMENDATIONS")
+        for item in validated_recommendations:
+            print(f" - {item['name']} ({item['id']}): {item['price']} kr., {item['weight']}, {item['price_per_unit']}")
 
