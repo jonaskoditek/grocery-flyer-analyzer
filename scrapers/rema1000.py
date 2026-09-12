@@ -6,7 +6,7 @@ import concurrent.futures
 
 
 class Rema1000Scraper:
-    def __init__(self):
+    def __init__(self, session: requests.Session = None):
         self.session = requests.Session()
         self.session.headers.update(
         {
@@ -15,7 +15,7 @@ class Rema1000Scraper:
         })
 
 
-    def search_rema1000(self, id: int, product_name: str = None, session: requests.Session = None):
+    def search_rema1000(self, id: int, product_name: str = None):
         """
         Fetches product data from REMA 1000's internal JSON API.
         """
@@ -34,9 +34,9 @@ class Rema1000Scraper:
             # parse the JSON response
             json_data = response.json()
 
-            # save the json for debugging purposes
-            with open("rema1000_response.json", "w", encoding="utf-8") as f:
-                json.dump(json_data, f, ensure_ascii=False, indent=4)
+            # # save the json for debugging purposes
+            # with open("rema1000_response.json", "w", encoding="utf-8") as f:
+            #     json.dump(json_data, f, ensure_ascii=False, indent=4)
 
             # Access the list of products located in the "data" array
             products = json_data.get('data', [])
@@ -45,38 +45,40 @@ class Rema1000Scraper:
                 return {"name": product_name, "status": "Not Found", "price": 0.0}
 
             item = products[0]  # Take the first product from the list
-            name = item.get('name', 'Unknown')
+            item_image_url = item.get('images')[0].get('medium')
 
-            details = item.get('underline', '')
-            full_name = f"{name} ({details})" if details else name
             prices_array = item.get('prices', [])
 
-            now = datetime.now(timezone.utc)
+            today_date = datetime.now(timezone.utc).date()
             is_on_sale = False 
             normal_price = 0.0
-            current_price = 0.0
+            today_price = 0.0
 
             for price_object in prices_array:
-                start_date_str = datetime.fromisoformat(price_object.get('starting_at'))
-                end_date_str = datetime.fromisoformat(price_object.get('ending_at'))
+                normal_price = price_object.get("price")
 
-                if start_date_str <= now <= end_date_str:
-                    is_on_sale = price_object.get("is_campaign")
-                    current_price = price_object.get("price")
+                start_date_str = datetime.fromisoformat(price_object.get('starting_at')).date()
+                end_date_str = datetime.fromisoformat(price_object.get('ending_at')).date()
 
-                elif price_object.get("is_campaign") == False:
+                if start_date_str <= today_date <= end_date_str:
+                    today_price = price_object.get("price")
+
+                if price_object.get("is_campaign"):
+                    is_on_sale = True
+                else:
                     normal_price = price_object.get("price")
 
-                if is_on_sale and normal_price:
-                    savings = normal_price - current_price
-                    status_text = f"🚨 DEAL! {current_price} DKK (Saves {savings:.2f} DKK), Normal price: {normal_price} DKK"
-                else: 
-                    status_text = f"✅ {current_price} DKK"
+            if is_on_sale and today_price < normal_price:
+                savings = normal_price - today_price     
+                status_text = f"🚨 DEAL! {today_price} DKK (Saves {savings:.2f} DKK), Normal price: {normal_price} DKK"
+            else:
+                status_text = f"✅ {normal_price} DKK"
                 
             return {
                 "status" : status_text,
-                "price" : current_price,
-                "savings": savings if is_on_sale and normal_price else 0.0
+                "price" : today_price if is_on_sale and today_price < normal_price else normal_price,
+                "savings": savings if is_on_sale and today_price < normal_price else 0.0,
+                "image_url": item_image_url
             }
 
         except requests.exceptions.RequestException as e:
@@ -118,7 +120,8 @@ class Rema1000Scraper:
                 "name": item_name,
                 "price": scan_result.get("price"),
                 "savings": scan_result.get("savings"),
-                "status": scan_result.get("status")
+                "status": scan_result.get("status"),
+                "image_url": scan_result.get("image_url")
             }
         return None
 
@@ -154,3 +157,8 @@ class Rema1000Scraper:
 
         self.print_deals_table(deals)
         return deals
+
+if __name__ == "__main__":
+    scraper = Rema1000Scraper()
+    result = scraper.search_rema1000(400552, "HK. GRIS & KALV 8-12% (500g)")
+    print(result)
