@@ -170,3 +170,5 @@ class LidlScraper:
         for item in validated_recommendations:
             print(f" - {item['name']} ({item['id']}): {item['price']} kr., {item['weight']}, {item['price_per_unit']}")
 
+        return validated_recommendations
+
