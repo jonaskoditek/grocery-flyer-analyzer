@@ -32,7 +32,7 @@ def get_lidl_deals():
     recommendations = lidl_scraper.analyze_lidl_deals()
 
     return {
-        "recommendations": recommendations,
+        "deals": recommendations,
         "count": len(recommendations)
     }   
 
