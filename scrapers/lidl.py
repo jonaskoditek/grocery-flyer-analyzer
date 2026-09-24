@@ -79,14 +79,28 @@ class LidlScraper:
                     image_url = gridbox_data.get("image", {})
                     item_id = gridbox_data.get("itemId", "Unknown")
                     
-                    price = price_info.get("price", 0.0)
+                    current_price = price_info.get("price", 0.0)
+                    discount_info = price_info.get("discount") or {}
+                    old_price = discount_info.get("deletedPrice") or price_info.get("oldPrice", 0.0)
+
+                    savings = 0.0
+                    discount_pct = 0.0
+
+                    if old_price and old_price > current_price:
+                        original_price = float(old_price)
+                        savings = price_info.get("absoluteDiscount") or (original_price - current_price)
+                        discount_pct = price_info.get("percentageDiscount") or (savings / original_price * 100)
+
                     weight = price_info.get("packaging", {}).get("text", "")
                     price_per_unit = price_info.get("basePrice", {}).get("text", "")
                     
                     all_deals.append({
                         "id": item_id,
                         "name": name,
-                        "price": price,
+                        "price": current_price,
+                        "normal_price": old_price,
+                        "savings": savings,
+                        "discount_pct": discount_pct,
                         "weight": weight,
                         "price_per_unit": price_per_unit,
                         "image_url": image_url

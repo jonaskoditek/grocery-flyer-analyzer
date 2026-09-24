@@ -50,34 +50,31 @@ class Rema1000Scraper:
             prices_array = item.get('prices', [])
 
             today_date = datetime.now(timezone.utc).date()
-            is_on_sale = False 
-            normal_price = 0.0
-            today_price = 0.0
+            current_price_obj = None
+            regular_price_obj = None
 
             for price_object in prices_array:
-                normal_price = price_object.get("price")
-
                 start_date_str = datetime.fromisoformat(price_object.get('starting_at')).date()
                 end_date_str = datetime.fromisoformat(price_object.get('ending_at')).date()
 
+                # Is the price active today?
                 if start_date_str <= today_date <= end_date_str:
-                    today_price = price_object.get("price")
+                    current_price_obj = price_object
 
-                if price_object.get("is_campaign"):
-                    is_on_sale = True
-                else:
-                    normal_price = price_object.get("price")
+                # Is this the standard non-campaign price?
+                if not price_object.get("is_campaign"):
+                    regular_price_obj = price_object
 
-            if is_on_sale and today_price < normal_price:
-                savings = normal_price - today_price     
-                status_text = f"🚨 DEAL! {today_price} DKK (Saves {savings:.2f} DKK), Normal price: {normal_price} DKK"
-            else:
-                status_text = f"✅ {normal_price} DKK"
+            is_on_sale = current_price_obj and current_price_obj.get("is_campaign", False)
+            today_price = current_price_obj.get("price") if current_price_obj else 0.0
+            normal_price = regular_price_obj.get("price") if regular_price_obj else today_price
+            savings = normal_price - today_price if is_on_sale else 0.0
                 
             return {
-                "status" : status_text,
-                "price" : today_price if is_on_sale and today_price < normal_price else normal_price,
-                "savings": savings if is_on_sale and today_price < normal_price else 0.0,
+                "price" : today_price,
+                "normal_price": normal_price,
+                "savings": savings,
+                "is_on_sale": is_on_sale,
                 "image_url": item_image_url
             }
 
@@ -106,8 +103,7 @@ class Rema1000Scraper:
         
         for deal in deals:
             name = deal.get("name", "")[:34]
-            status = deal.get("status", "")
-            print(f"{name:<35} | {status}")
+            print(f"{name:<35} | {'ON SALE'}")
 
     def check_item(self, item):
         item_id = item.get("id")
@@ -115,12 +111,12 @@ class Rema1000Scraper:
         scan_result = self.search_rema1000(item_id, item_name)
         print(f"Scanned {item_name}: {scan_result}")
         
-        if scan_result and "DEAL" in scan_result.get("status", ""):
+        if scan_result and scan_result.get("is_on_sale"):
             return {
                 "name": item_name,
                 "price": scan_result.get("price"),
+                "normal_price": scan_result.get("normal_price"),
                 "savings": scan_result.get("savings"),
-                "status": scan_result.get("status"),
                 "image_url": scan_result.get("image_url")
             }
         return None
