@@ -94,9 +94,9 @@ export default function App() {
 
       {/* Display the output */}
       <ScrollView style={styles.scrollBox}>
-        <Text style={styles.jsonText}>
-          {data ? JSON.stringify(data, null, 2) : "No data yet. Tap the button to test health."}
-        </Text>
+        {data?.deals?.map((item) => (
+          <ProductCard key={item.name} deal={item} />
+        ))} 
       </ScrollView>
 
       <StatusBar style="auto" />

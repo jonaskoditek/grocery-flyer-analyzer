@@ -5,16 +5,32 @@ export default function ProductCard({ deal }) {
         <View style={styles.card}> 
 
             <Image 
-                source={{ image_url: deal.image_url}}
+                source={{ uri: deal.image_url}}
                 style={styles.image}
             />
 
             <View style={styles.infoContainer}>
-                <Text style={styles.name}>{deal.name}</Text>
-                <Text style={styles.price}>{deal.price}</Text>
-                <Text>{deal.savings}</Text>
-                <Text>{deal.status}</Text>
-            
+                <Text style={styles.name} numberOfLines={2}>
+                    {deal.name}
+                </Text>
+
+                <View style={styles.priceRow}>
+                    <Text style={styles.price}>{deal.price} DKK</Text>
+
+                    {/* Render savings badge if available */}
+                    {deal.savings > 0 ? (
+                    <View style={styles.savingsBadge}>
+                        <Text style={styles.savingsText}>Save {deal.savings} DKK</Text>
+                    </View>
+                    ) : null}
+                    
+                    {deal.price_per_unit > 0 ? (
+                        <Text style={styles.pricePerUnit}>{deal.price_per_unit}</Text>
+                    ) : null
+                    }
+                </View>
+
+                {deal.weight ? <Text style={styles.subtext}>{deal.weight}</Text> : null}
             </View>
         </View>
     )
