@@ -88,7 +88,7 @@ class LidlScraper:
 
                     if old_price and old_price > current_price:
                         original_price = float(old_price)
-                        savings = price_info.get("absoluteDiscount") or (original_price - current_price)
+                        savings = round(price_info.get("absoluteDiscount") or (original_price - current_price), 2)
                         discount_pct = price_info.get("percentageDiscount") or (savings / original_price * 100)
 
                     weight = price_info.get("packaging", {}).get("text", "")
@@ -158,6 +158,7 @@ class LidlScraper:
         all_deals_hash_table = {int(item["id"]): item for item in all_deals}
 
         validated_deals = []
+        seen_ids = set()
 
         for item in recommended_items:
             item_id = int(item.get("id"))
@@ -166,7 +167,12 @@ class LidlScraper:
             if item_id not in all_deals_hash_table:
                 print(f"❌ Warning: Item with ID {item_id} not found in the original deals. This might be a hallucination by the LLM.")
                 continue
+                
+            # Duplicate check
+            if item_id in seen_ids:
+                continue
 
+            seen_ids.add(item_id)
             validated_deals.append(all_deals_hash_table[item_id])
 
         return validated_deals
