@@ -48,6 +48,12 @@ class Rema1000Scraper:
             item_image_url = item.get('images')[0].get('medium')
 
             prices_array = item.get('prices', [])
+            price_per_unit = prices_array[0].get("compare_unit_price")
+            unit = prices_array[0].get("compare_unit", "")
+            price_per_unit = f"{price_per_unit} kr./{unit}" if price_per_unit else None
+
+            underline = item.get("underline") or ""
+            weight = underline.split(" / ")[0].strip() if " / " in underline else underline.strip()
 
             today_date = datetime.now(timezone.utc).date()
             current_price_obj = None
@@ -68,14 +74,16 @@ class Rema1000Scraper:
             is_on_sale = current_price_obj and current_price_obj.get("is_campaign", False)
             today_price = current_price_obj.get("price") if current_price_obj else 0.0
             normal_price = regular_price_obj.get("price") if regular_price_obj else today_price
-            savings = normal_price - today_price if is_on_sale else 0.0
+            savings = round(normal_price - today_price, 2) if is_on_sale else 0.0
                 
             return {
                 "price" : today_price,
                 "normal_price": normal_price,
                 "savings": savings,
                 "is_on_sale": is_on_sale,
-                "image_url": item_image_url
+                "image_url": item_image_url,
+                "price_per_unit": price_per_unit,
+                "weight": weight
             }
 
         except requests.exceptions.RequestException as e:
@@ -113,11 +121,14 @@ class Rema1000Scraper:
         
         if scan_result and scan_result.get("is_on_sale"):
             return {
+                "id": item_id,
                 "name": item_name,
                 "price": scan_result.get("price"),
                 "normal_price": scan_result.get("normal_price"),
                 "savings": scan_result.get("savings"),
-                "image_url": scan_result.get("image_url")
+                "image_url": scan_result.get("image_url"),
+                "price_per_unit": scan_result.get("price_per_unit"),
+                "weight": scan_result.get("weight")
             }
         return None
 
