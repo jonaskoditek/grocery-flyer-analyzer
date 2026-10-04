@@ -1,5 +1,5 @@
 import { StatusBar } from 'expo-status-bar';
-import { Button, StyleSheet, Text, View, ScrollView, TouchableOpacity } from 'react-native';
+import { Button, StyleSheet, Text, View, ScrollView, TouchableOpacity, ActivityIndicator } from 'react-native';
 import { useState } from 'react';
 
 import ProductCard from './components/ProductCard';
@@ -14,7 +14,7 @@ export default function App() {
   });
   const [activeStore, setActiveStore] = useState(null);
   const [errorMsg, setErrorMsg] = useState(null);
-
+  
   // 1. Add our loading state
   const [isLoading, setIsLoading] = useState(false);
 
@@ -33,7 +33,7 @@ export default function App() {
     }
   }
 
-    const getLidlDeals = async () => {
+  const getLidlDeals = async () => {
     setIsLoading(true); // Start loading!
     try {
       const response = await fetch(`http://${PC_IP}:${PC_PORT}/lidl_deals`);
@@ -64,31 +64,31 @@ export default function App() {
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.headerContainer}>
-      <Text style={styles.title}>🛒 Grocery Flyer Analyzer</Text>
+          <Text style={styles.title}>🛒 Grocery Flyer Analyzer</Text>
 
-      <View style={styles.switchContainer}>
-        <TouchableOpacity
-          style={[styles.tab, activeStore === "rema1000" && styles.activeRemaTab]}
-          onPress={() => setActiveStore("rema1000")}
-        >
-          <Text style={[styles.tabText, activeStore === "rema1000" && styles.activeText]}>
+          <View style={styles.switchContainer}>
+            <TouchableOpacity
+              style={[styles.tab, activeStore === "rema1000" && styles.activeRemaTab]}
+              onPress={() => setActiveStore("rema1000")}
+            >
+              <Text style={[styles.tabText, activeStore === "rema1000" && styles.activeText]}>
                 🔵 Rema 1000
-          </Text>
-        </TouchableOpacity>
+              </Text>
+            </TouchableOpacity>
 
-        <TouchableOpacity
-          style={[styles.tab, activeStore === "lidl" && styles.activeLidlTab]}
-          onPress={() => setActiveStore("lidl")}
-        >
-          <Text style={[styles.tabText, activeStore === "lidl" && styles.activeText]}>
-            🟡 Lidl
-          </Text>
-        </TouchableOpacity>
-      </View>
+            <TouchableOpacity
+              style={[styles.tab, activeStore === "lidl" && styles.activeLidlTab]}
+              onPress={() => setActiveStore("lidl")}
+            >
+              <Text style={[styles.tabText, activeStore === "lidl" && styles.activeText]}>
+                🟡 Lidl
+              </Text>
+            </TouchableOpacity>
+          </View>
 
           <TouchableOpacity 
             style={[styles.scanButton, isLoading && styles.scanButtonDisabled]}
-        onPress={performDealAnalysis}
+            onPress={performDealAnalysis}
             activeOpacity={0.8}
             disabled={isLoading || !activeStore}
           >
@@ -114,7 +114,7 @@ export default function App() {
       </ScrollView>
 
       <StatusBar style="auto" />
-      </View>
+    </View>
   );
 }
 
