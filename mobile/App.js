@@ -8,48 +8,43 @@ const PC_IP = "192.168.1.71"
 const PC_PORT = "8000"
 
 export default function App() {
-  const [data, setData] = useState(null);
+  const [dealsCache, setDealsCache] = useState({
+    rema1000: null,
+    lidl: null,
+  });
   const [activeStore, setActiveStore] = useState(null);
+  const [errorMsg, setErrorMsg] = useState(null);
 
-  const testHealth = async () => {
-    try {
-      const response = await fetch(`http://${PC_IP}:${PC_PORT}/health`);
-
-      const json = await response.json();
-
-      // save the data to state
-      setData(json);
-    } catch (error) {
-        console.error(error);
-        setData({ error: error.message });
-    }
-  }
+  // 1. Add our loading state
+  const [isLoading, setIsLoading] = useState(false);
 
   const getRemaDeals = async () => {
+    setIsLoading(true);
     try {
       const response = await fetch(`http://${PC_IP}:${PC_PORT}/rema_deals`);
-
       const json = await response.json();
-
-      // save the data to state
-      setData(json);
+      setDealsCache(prev_object => ({ ...prev_object, rema1000: json.deals }));
+      setErrorMsg(null);
     } catch (error) {
       console.error(error);
-      setData({ error: error.message });
+      setErrorMsg(error.message);
+    } finally {
+      setIsLoading(false); 
     }
   }
 
     const getLidlDeals = async () => {
+    setIsLoading(true); // Start loading!
     try {
       const response = await fetch(`http://${PC_IP}:${PC_PORT}/lidl_deals`);
-
       const json = await response.json();
-
-      // save the data to state
-      setData(json);
+      setDealsCache(prev_object => ({ ...prev_object, lidl: json.deals }));
+      setErrorMsg(null);
     } catch (error) {
       console.error(error);
-      setData({ error: error.message });
+      setErrorMsg(error.message);
+    } finally {
+      setIsLoading(false); // Stop loading regardless of success or failure
     }
   }
 
@@ -63,7 +58,12 @@ export default function App() {
 
   return (
     <View style={styles.container}>
-
+      <ScrollView 
+        style={styles.scrollBox}
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+      >
+        <View style={styles.headerContainer}>
       <Text style={styles.title}>🛒 Grocery Flyer Analyzer</Text>
 
       <View style={styles.switchContainer}>
@@ -72,7 +72,7 @@ export default function App() {
           onPress={() => setActiveStore("rema1000")}
         >
           <Text style={[styles.tabText, activeStore === "rema1000" && styles.activeText]}>
-            🔴 Rema 1000
+                🔵 Rema 1000
           </Text>
         </TouchableOpacity>
 
@@ -84,19 +84,33 @@ export default function App() {
             🟡 Lidl
           </Text>
         </TouchableOpacity>
-
       </View>
 
-      <Button
-        title = "Scan Deals"
+          <TouchableOpacity 
+            style={[styles.scanButton, isLoading && styles.scanButtonDisabled]}
         onPress={performDealAnalysis}
-      />
+            activeOpacity={0.8}
+            disabled={isLoading || !activeStore}
+          >
+            <Text style={styles.scanButtonText}>
+              {isLoading ? "Scanning..." : "Scan Deals"}
+            </Text>
+          </TouchableOpacity>
+        </View>
 
-      {/* Display the output */}
-      <ScrollView style={styles.scrollBox}>
-        {data?.deals?.map((item) => (
-          <ProductCard key={item.name} deal={item} />
-        ))} 
+        {/* Display Error if any */}
+        {errorMsg && (
+          <Text style={styles.errorMsg}>{errorMsg}</Text>
+        )}
+
+        {/* 4. Display the native loading spinner OR the output */}
+        {isLoading ? (
+          <ActivityIndicator size="large" color="#1a73e8" style={styles.spinner} />
+        ) : (
+          activeStore && dealsCache[activeStore]?.map((item, index) => (
+            <ProductCard key={`${item.id}-${index}`} deal={item} />
+          ))
+        )} 
       </ScrollView>
 
       <StatusBar style="auto" />
@@ -107,10 +121,12 @@ export default function App() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#fff',
-    alignItems: 'center',
+    backgroundColor: '#f3f4f6',
     paddingTop: 60,
-    paddingHorizontal: 20
+  },
+  headerContainer: {
+    alignItems: 'center',
+    marginBottom: 20,
   },
   switchContainer: {
     flexDirection: 'row',
@@ -145,16 +161,46 @@ const styles = StyleSheet.create({
   tabText: {
     color: '#4b5563', // Gray
   },
+  scanButton: {
+    backgroundColor: '#1a73e8', // Google Blue
+    paddingVertical: 12,
+    paddingHorizontal: 32,
+    borderRadius: 24, // Pill shape
+    elevation: 2, 
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.15,
+    shadowRadius: 4,
+    marginTop: 10,
+  },
+  scanButtonDisabled: {
+    backgroundColor: '#9ca3af', // Grey when disabled
+    elevation: 0, // Remove shadow
+  },
+  scanButtonText: {
+    color: '#ffffff',
+    fontSize: 16,
+    fontWeight: '600',
+    letterSpacing: 0.25,
+  },
   scrollBox: {
     width: '100%',
-    marginTop: 20,
-    backgroundColor: '#f3f4f6', // light gray
-    borderRadius: 10,
-    padding: 12
+  },
+  scrollContent: {
+    paddingBottom: 60,
+    paddingHorizontal: 14,
+  },
+  spinner: {
+    marginTop: 40,
   },
   jsonText: {
     fontFamily: 'monospace',
     fontSize: 12,
     color: '#374151',
-  }
+  },
+  errorMsg: {
+    color: 'red', 
+    textAlign: 'center',
+    marginTop: 10
+  },
 });
