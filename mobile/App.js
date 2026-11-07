@@ -6,6 +6,10 @@ import ProductCard from './components/ProductCard';
 
 const PC_IP = "192.168.1.71"
 const PC_PORT = "8000"
+// Set your API URL here. For local development, use your PC IP.
+// When deployed to Google Cloud Run, replace this with your Cloud Run URL:
+const API_BASE_URL = "https://grocery-flyer-analyzer-40589705487.europe-west1.run.app";
+// const API_BASE_URL = "http://${PC_IP}:${PC_PORT}";
 
 export default function App() {
   const [dealsCache, setDealsCache] = useState({
@@ -22,10 +26,10 @@ export default function App() {
   const getRemaDeals = async () => {
     setIsLoading(true);
     try {
-      const response = await fetch(`http://${PC_IP}:${PC_PORT}/rema_deals`);
+      const response = await fetch(`${API_BASE_URL}/rema_deals`);
 
       if (!response.ok) {
-        throw new Error('Server returned ${response.status}: ${response.statusText}');
+        throw new Error(`Server returned ${response.status}: ${response.statusText}`);
       }
 
       const json = await response.json();
@@ -42,10 +46,10 @@ export default function App() {
   const getLidlDeals = async () => {
     setIsLoading(true); // Start loading!
     try {
-      const response = await fetch(`http://${PC_IP}:${PC_PORT}/lidl_deals`);
+      const response = await fetch(`${API_BASE_URL}/lidl_deals`);
 
       if (!response.ok) {
-        throw new Error('Server returned ${response.status}: ${response.statusText}');
+        throw new Error(`Server returned ${response.status}: ${response.statusText}`);
       }
 
       const json = await response.json();
@@ -58,14 +62,14 @@ export default function App() {
       setIsLoading(false); // Stop loading regardless of success or failure
     }
   }
-s
+
   const getFotexDeals = async () => {
     setIsLoading(true); 
     try {
-      const response = await fetch(`http://${PC_IP}:${PC_PORT}/fotex_deals`);
+      const response = await fetch(`${API_BASE_URL}/fotex_deals`);
 
       if (!response.ok) {
-        throw new Error('Server returned ${response.status}: ${response.statusText}');
+        throw new Error(`Server returned ${response.status}: ${response.statusText}`);
       }
 
       const json = await response.json();
