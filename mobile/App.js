@@ -11,6 +11,7 @@ export default function App() {
   const [dealsCache, setDealsCache] = useState({
     rema1000: null,
     lidl: null,
+    fotex: null,
   });
   const [activeStore, setActiveStore] = useState(null);
   const [errorMsg, setErrorMsg] = useState(null);
@@ -22,6 +23,11 @@ export default function App() {
     setIsLoading(true);
     try {
       const response = await fetch(`http://${PC_IP}:${PC_PORT}/rema_deals`);
+
+      if (!response.ok) {
+        throw new Error('Server returned ${response.status}: ${response.statusText}');
+      }
+
       const json = await response.json();
       setDealsCache(prev_object => ({ ...prev_object, rema1000: json.deals }));
       setErrorMsg(null);
@@ -37,6 +43,11 @@ export default function App() {
     setIsLoading(true); // Start loading!
     try {
       const response = await fetch(`http://${PC_IP}:${PC_PORT}/lidl_deals`);
+
+      if (!response.ok) {
+        throw new Error('Server returned ${response.status}: ${response.statusText}');
+      }
+
       const json = await response.json();
       setDealsCache(prev_object => ({ ...prev_object, lidl: json.deals }));
       setErrorMsg(null);
@@ -47,14 +58,36 @@ export default function App() {
       setIsLoading(false); // Stop loading regardless of success or failure
     }
   }
+s
+  const getFotexDeals = async () => {
+    setIsLoading(true); 
+    try {
+      const response = await fetch(`http://${PC_IP}:${PC_PORT}/fotex_deals`);
+
+      if (!response.ok) {
+        throw new Error('Server returned ${response.status}: ${response.statusText}');
+      }
+
+      const json = await response.json();
+      setDealsCache(prev_object => ({ ...prev_object, fotex: json.deals }));
+      setErrorMsg(null);
+    } catch (error) {
+      console.error(error);
+      setErrorMsg(error.message);
+    } finally {
+      setIsLoading(false);
+    }
+  }
 
   const performDealAnalysis = () => {
     if (activeStore === "rema1000") {
       getRemaDeals();
     } else if (activeStore === "lidl") {
       getLidlDeals();
+    } else if (activeStore === "fotex") {
+      getFotexDeals();
     }
-  }
+  };
 
   return (
     <View style={styles.container}>
@@ -72,7 +105,7 @@ export default function App() {
               onPress={() => setActiveStore("rema1000")}
             >
               <Text style={[styles.tabText, activeStore === "rema1000" && styles.activeText]}>
-                🔵 Rema 1000
+                🔴 Rema 1000
               </Text>
             </TouchableOpacity>
 
@@ -82,6 +115,15 @@ export default function App() {
             >
               <Text style={[styles.tabText, activeStore === "lidl" && styles.activeText]}>
                 🟡 Lidl
+              </Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[styles.tab, activeStore === "fotex" && styles.activeFotexTab]}
+              onPress={() => setActiveStore("fotex")}
+            >
+              <Text style={[styles.tabText, activeStore === "fotex" && styles.activeText]}>
+                🔵 Føtex
               </Text>
             </TouchableOpacity>
           </View>
@@ -134,7 +176,8 @@ const styles = StyleSheet.create({
     borderRadius: 25,
     padding: 4,
     marginVertical: 15,
-    width: 250
+    width: '92%',
+    maxWidth: 360,
   },
   title: {
     fontSize: 20,
@@ -143,11 +186,14 @@ const styles = StyleSheet.create({
     color: '#1a1a1a', 
   },
   tab: {
-    width: '50%',  
+    flex: 1, 
     paddingVertical: 10,
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: 20,
+  },
+  activeFotexTab: {
+    backgroundColor: '#1d2f54', // Føtex Blue
   },
   activeLidlTab: {
     backgroundColor: '#0050aa', // Lidl Blue
