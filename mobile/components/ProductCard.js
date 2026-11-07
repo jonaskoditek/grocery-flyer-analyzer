@@ -29,15 +29,15 @@ export default function ProductCard({ deal }) {
                     <Text style={styles.name} numberOfLines={2}>
                         {deal.name}
                     </Text>
-                    {deal.weight ? (
-                        <Text style={styles.weight}>{deal.weight}</Text>
+                    {deal.package_size ? (
+                        <Text style={styles.package_size}>{deal.package_size}</Text>
                     ) : null}
                 </View>
                 
                 {/* Price section */}
                 <View style={styles.priceSection}>
                     <View style={styles.priceRow}>
-                        <Text style={styles.price}>{deal.price} DKK</Text>
+                        <Text style={styles.price}>{deal.current_price} DKK</Text>
 
                         {/* Show original price if available */}
                         {originalPrice > 0 ? (
@@ -100,7 +100,7 @@ const styles = StyleSheet.create({
         letterSpacing: 0.3,
     },
     infoContainer: {
-        flex: 1, // 👈 Fills the remaining width on the right
+        flex: 1, // Fills the remaining width on the right
         marginLeft: 12,
         justifyContent: 'space-between', // Pushes title to top and price to bottom
     },
@@ -110,12 +110,12 @@ const styles = StyleSheet.create({
         fontWeight: '700',
         color: '#1f2937',
     },
-    subtext: {
+    description: {
         fontSize: 12,
         color: '#6b7280',
         marginTop: 2,
     },
-    weight: {
+    package_size: {
         fontSize: 13,
         color: '#4b5563',
         marginTop: 4,

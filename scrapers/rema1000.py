@@ -1,8 +1,8 @@
-import requests
-import json
-from datetime import datetime, timezone
-import yaml
 import concurrent.futures
+from datetime import datetime, timezone
+
+import requests
+import yaml
 
 
 class Rema1000Scraper:
@@ -15,7 +15,7 @@ class Rema1000Scraper:
         })
 
 
-    def search_rema1000(self, id: int, product_name: str = None):
+    def search_rema1000(self, id: int, product_name: str | None = None):
         """
         Fetches product data from REMA 1000's internal JSON API.
         """
@@ -90,7 +90,7 @@ class Rema1000Scraper:
             print(f"Network error fetching from REMA1000: {e}")
             return []
 
-        except ValueError as e:
+        except ValueError:
             print("Error: REMA 1000 did not return valid JSON.")
             return []
 
@@ -118,17 +118,33 @@ class Rema1000Scraper:
         item_name = item.get("display_name")
         scan_result = self.search_rema1000(item_id, item_name)
         print(f"Scanned {item_name}: {scan_result}")
+
+        current_price = scan_result.get("price")
+        normal_price = scan_result.get("normal_price")
+
+        savings = 0.0
+        discount_pct = 0.0
+
+        if normal_price and current_price < normal_price:
+            savings = round(normal_price - current_price, 2)
+            discount_pct = round((savings / normal_price) * 100, 1)
+
+        package_size = scan_result.get("weight")
+        price_per_unit = scan_result.get("price_per_unit")
+        image_url = scan_result.get("image_url")
         
         if scan_result and scan_result.get("is_on_sale"):
             return {
                 "id": item_id,
+                "store": "REMA 1000",
                 "name": item_name,
-                "price": scan_result.get("price"),
-                "normal_price": scan_result.get("normal_price"),
-                "savings": scan_result.get("savings"),
-                "image_url": scan_result.get("image_url"),
-                "price_per_unit": scan_result.get("price_per_unit"),
-                "weight": scan_result.get("weight")
+                "current_price": current_price,
+                "normal_price": normal_price,
+                "savings": savings,
+                "discount_pct": discount_pct,
+                "package_size": package_size,
+                "price_per_unit": price_per_unit,
+                "image_url": image_url
             }
         return None
 

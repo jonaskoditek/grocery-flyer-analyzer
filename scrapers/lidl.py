@@ -1,10 +1,10 @@
-from bs4 import BeautifulSoup
-import yaml
-import requests
 import json
 import re
 
+import requests
+
 from utils.llm_utils import analyze_deals_with_llm
+
 
 class LidlScraper:
     def __init__(self):
@@ -96,12 +96,13 @@ class LidlScraper:
                     
                     all_deals.append({
                         "id": item_id,
+                        "store": "Lidl",
                         "name": name,
-                        "price": current_price,
+                        "current_price": current_price,
                         "normal_price": old_price,
                         "savings": savings,
                         "discount_pct": discount_pct,
-                        "weight": weight,
+                        "package_size": weight,
                         "price_per_unit": price_per_unit,
                         "image_url": image_url
                     })
@@ -117,7 +118,7 @@ class LidlScraper:
 
     def fetch_all_lidl_deals(self, query: str):
 
-        url = f"https://www.lidl.dk/q/api/search?assortment=DK&locale=da_DK&sort=price&fetchsize=48&offset=0&version=2.1.0"
+        url = "https://www.lidl.dk/q/api/search?assortment=DK&locale=da_DK&sort=price&fetchsize=48&offset=0&version=2.1.0"
 
         try:
             response = requests.get(url, headers=self.session.headers)
@@ -188,7 +189,7 @@ class LidlScraper:
         print("\n" + "="*50)
         print("🤖 GEMINI RECOMMENDATIONS")
         for item in validated_recommendations:
-            print(f" - {item['name']} ({item['id']}): {item['price']} kr., {item['weight']}, {item['price_per_unit']}")
+            print(f" - {item['name']} ({item['id']}): {item['current_price']} kr., {item['package_size']}, {item['price_per_unit']}")
 
         return validated_recommendations
 
