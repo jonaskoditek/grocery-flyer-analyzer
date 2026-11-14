@@ -3,7 +3,7 @@ import re
 
 import requests
 
-from utils.llm_utils import analyze_deals_with_llm
+from utils.llm_utils import LLMOperator
 
 
 class LidlScraper:
@@ -178,10 +178,12 @@ class LidlScraper:
 
         return validated_deals
 
-    def analyze_lidl_deals(self):
+    def analyze_lidl_deals(self, mode: str = "fitness"):
+        llm_operator = LLMOperator()
+
         all_deals = self.get_all_flyer_deals()
 
-        llm_recommendations = analyze_deals_with_llm(all_deals)
+        llm_recommendations = llm_operator.analyze_deals_with_llm(all_deals, mode=mode)
 
         validated_recommendations = self.format_recommended_items(llm_recommendations, all_deals)
 

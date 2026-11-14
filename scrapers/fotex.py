@@ -4,7 +4,7 @@ from datetime import datetime, timezone
 
 import requests
 
-from utils.llm_utils import analyze_deals_with_llm
+from utils.llm_utils import LLMOperator
 
 
 class FotexScraper:
@@ -286,10 +286,12 @@ class FotexScraper:
         return validated_items
 
 
-    def analzye_fotex_deals(self):
+    def analyze_fotex_deals(self, mode: str = "fitness"):
+        llm_operator = LLMOperator()
+
         all_deals = self.search_all_fotex_deals()
 
-        llm_recommendations = analyze_deals_with_llm(all_deals)
+        llm_recommendations = llm_operator.analyze_deals_with_llm(all_deals, mode=mode)
 
         validated_recommendations = self.format_recommended_items(llm_recommendations, all_deals)
 
@@ -299,7 +301,7 @@ class FotexScraper:
 if __name__ == "__main__":
     fotex_scraper = FotexScraper()
 
-    recommendations = fotex_scraper.analzye_fotex_deals()
+    recommendations = fotex_scraper.analyze_fotex_deals()
 
 
 

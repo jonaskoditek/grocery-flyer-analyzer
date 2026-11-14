@@ -28,9 +28,9 @@ def health_check():
     return {"status": "ok", "message": "Server is running smoothly :)"}
 
 @app.get("/lidl_deals")
-def get_lidl_deals():
+def get_lidl_deals(mode: str = "fitness"):
     lidl_scraper = LidlScraper()
-    recommendations = lidl_scraper.analyze_lidl_deals()
+    recommendations = lidl_scraper.analyze_lidl_deals(mode=mode)
 
     return {
         "deals": recommendations,
@@ -38,10 +38,9 @@ def get_lidl_deals():
     }   
 
 @app.get("/rema_deals")
-def get_rema_deals():
+def get_rema_deals(mode: str = "fitness"):
     rema_scraper = Rema1000Scraper()
-    rema_watchlist = "config/rema_watchlist_config.yaml"
-    deals = rema_scraper.analyze_rema_watchlist(rema_watchlist)
+    deals = rema_scraper.analyze_rema_deals(mode=mode)
 
     return {
         "deals": deals,
@@ -49,9 +48,9 @@ def get_rema_deals():
     }
 
 @app.get("/fotex_deals")
-def get_fotex_deals():
+def get_fotex_deals(mode: str = "fitness"):
     fotex_scraper = FotexScraper()
-    recommendations = fotex_scraper.analzye_fotex_deals()
+    recommendations = fotex_scraper.analyze_fotex_deals(mode=mode)
 
     return {
         "deals": recommendations,

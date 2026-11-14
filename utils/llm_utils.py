@@ -2,53 +2,86 @@ import json
 
 from dotenv import load_dotenv
 from google import genai
+from google.genai import types
 
 load_dotenv()  # Load environment variables from .env file
 
-def analyze_deals_with_llm(deals: list):
+class LLMOperator:
     """
-    Feeds a list of deals to the Gemini LLM to find the best matches for the user's request.
+    A helper class for interacting with the Gemini LLM.
     """
-    client = genai.Client()
-    
-    # only send a subset of keys to save tokens and keep the LLM focused
-    compressed_deals = [
-        {
-            "id": item["id"],
-            "name": item["name"],
-            "price": item["current_price"],
-            "unit": item["package_size"],
-            "price_per_unit": item["price_per_unit"]
-        } for item in deals
-    ]
-    
-    # Convert list of dicts to a pretty JSON string to pass into the prompt
-    deals_json = json.dumps(compressed_deals, ensure_ascii=False, indent=2)
+    def __init__(self):
+        self.client = genai.Client()
+        self.model = "gemini-3.5-flash-lite"  
+        self.prompt_presets = {
+            "fitness": "Find me all matching deals on meat, pasta, rice, frozen vegetables, milk, eggs, butter, bread, cheese, skyr, corn, beans, onions, chopped tomatoes, olive oil, black and green tea, and other groceries good for a body builder. Prioritize high protein and cheapest price per kg.",
+            "everyday": "Find me all matching deals on everyday household staples: milk, butter, bread, cheese, coffee, fresh vegetables, fruit, pasta, rice, and affordable family dinner essentials.",
+            "treats": "Find me all matching deals on snacks, chocolate, chips, ice cream, soda, beer, pastries, pizza, and weekend comfort food.",
+        }
 
-    prompt = f"""
-    You are an expert grocery shopping assistant. You help the user find the best deals from this flyer.
-    
-    Here is the list of all current deals in Denmark stores from either Lidl, Rema 1000, or Fotex, formatted as JSON:
-    {deals_json}
-    
-    USER REQUEST:
-    Find me best deals on meat, pasta, rice, frozen vegetables, milk, eggs, butter, bread, cheese, skyr, corn, beans, onions, chopped tomatoes, olive oil, black and green tea, and other groceries good for a body builder. Prioritize the cheapest price per kg.
-    
-    Analyze the deals based ONLY on the provided JSON. 
-    Select the items that best match the user's request. 
-    For deals active today, set status to "Active", otherwise for deals that are yet to start, set status to "Upcoming".
-    Format your response as a valid JSON list with the Product Id, Product Name, Price, status, and a short 1-sentence reason why you picked it.
-    Example format:
-    [
-      {{"id": 11151223, "name": "Løg", "price": 6.00, "status": "Active", "reason": "Essential aromatics for meal prep at an unbeatable 8,00 kr. per kg."}},
-      {{"id": 11276652, "name": "MADVÆRKET Hakket grisekød", "price": 10.00, "status": "Upcoming", "reason": "Excellent budget-friendly lean-ish mince at just 33,33 kr. per kg, great for hitting daily protein goals."}}
-    ]
-    """
-    
-    print("🤖 Sending deals to Gemini for analysis...")
-    interaction = client.interactions.create(
-        model="gemini-3.5-flash-lite", # Using the newer, fast flash model
-        input=prompt
-    )
-    
-    return interaction.output_text
+    def _compress_deals_to_json(self, deals: list) -> str:
+        """Extracts the list of deals and converts it to JSON."""
+        compressed_deals = [
+            {
+                "id": item["id"],
+                "name": item["name"],
+                "price": item["current_price"],
+                "unit": item["package_size"],
+                "price_per_unit": item["price_per_unit"]
+            } for item in deals
+        ]
+        return json.dumps(compressed_deals, ensure_ascii=False)
+
+    def analyze_deals_with_llm(
+        self,
+        deals: list,
+        mode: str = "fitness",
+        exclude_items: list | None = None
+    ):
+        """
+        Feeds a list of deals to the LLM to find the best matches for the user's request.
+        """
+        
+        compressed_deals_json = self._compress_deals_to_json(deals)
+
+        user_request = self.prompt_presets.get(mode)
+
+        if exclude_items:
+            excluded_items_str = "\n".join(f"- {item}" for item in exclude_items)
+            exclude_section = f"""
+            ALREADY FOUND DEALS (DO NOT INCLUDE THESE):
+            The user already has these deals in their watchlist:
+            {excluded_items_str}
+            RULE: Skip any flyer deal that covers the same product as an item above (for example, skip "Kohberg brød" at 10 kr if a Kohberg bread at 10 kr is already listed above).
+            """
+
+        prompt = f"""
+        You are an expert grocery shopping assistant. You help the user find the best deals from this flyer.
+        
+        Here is the list of all current deals in Denmark stores from either Lidl, Rema 1000, or Fotex, formatted as JSON:
+        CURRENT_FLYER_DEALS (JSON):
+        {compressed_deals_json}
+        
+        USER REQUEST:
+        {user_request}
+
+        {exclude_section if exclude_items else ""}
+
+        Analyze the deals based ONLY on the provided JSON. 
+        Select the items that best match the user's request. 
+        For deals active today, set status to "Active", otherwise for deals that are yet to start, set status to "Upcoming".
+        Format your response as a valid JSON list with the Product Id, Product Name, Price, status, and a short 1-sentence reason why you picked it.
+        Example format:
+        [
+        {{"id": 11151223, "name": "Løg", "price": 6.00, "status": "Active", "reason": "Essential aromatics for meal prep at an unbeatable 8,00 kr. per kg."}},
+        {{"id": 11276652, "name": "MADVÆRKET Hakket grisekød", "price": 10.00, "status": "Upcoming", "reason": "Excellent budget-friendly lean-ish mince at just 33,33 kr. per kg, great for hitting daily protein goals."}}
+        ]
+        """
+        
+        print("🤖 Sending deals to Gemini for analysis...")
+        interaction = self.client.interactions.create(
+            model=self.model,
+            input=prompt
+        )
+        
+        return interaction.output_text
