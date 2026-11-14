@@ -4,36 +4,37 @@ import { useState } from 'react';
 
 import ProductCard from './components/ProductCard';
 
-const PC_IP = "192.168.1.71"
-const PC_PORT = "8000"
-// Set your API URL here. For local development, use your PC IP.
-// When deployed to Google Cloud Run, replace this with your Cloud Run URL:
-const API_BASE_URL = "https://grocery-flyer-analyzer-40589705487.europe-west1.run.app";
-// const API_BASE_URL = "http://${PC_IP}:${PC_PORT}";
+const CLOUD_URL = process.env.EXPO_PUBLIC_CLOUD_API_URL;
+const LOCAL_URL = process.env.EXPO_PUBLIC_LOCAL_API_URL;
+
+const API_BASE_URL = __DEV__ ? LOCAL_URL : CLOUD_URL;
+
+const MODES = [
+  { id: "fitness", label: "💪 Fitness" },
+  { id: "everyday", label: "🥦 Everyday" },
+  { id: "treats", label: "🍕 Treats" },
+];
 
 export default function App() {
-  const [dealsCache, setDealsCache] = useState({
-    rema1000: null,
-    lidl: null,
-    fotex: null,
-  });
+  const [dealsCache, setDealsCache] = useState({});
   const [activeStore, setActiveStore] = useState(null);
+  const [activeMode, setActiveMode] = useState("fitness");
   const [errorMsg, setErrorMsg] = useState(null);
-  
-  // 1. Add our loading state
   const [isLoading, setIsLoading] = useState(false);
+
+  const cacheKey = `${activeStore}_${activeMode}`;
 
   const getRemaDeals = async () => {
     setIsLoading(true);
     try {
-      const response = await fetch(`${API_BASE_URL}/rema_deals`);
+      const response = await fetch(`${API_BASE_URL}/rema_deals?mode=${activeMode}`);
 
       if (!response.ok) {
         throw new Error(`Server returned ${response.status}: ${response.statusText}`);
       }
 
       const json = await response.json();
-      setDealsCache(prev_object => ({ ...prev_object, rema1000: json.deals }));
+      setDealsCache(prev_object => ({ ...prev_object, [cacheKey]: json.deals }));
       setErrorMsg(null);
     } catch (error) {
       console.error(error);
@@ -46,14 +47,14 @@ export default function App() {
   const getLidlDeals = async () => {
     setIsLoading(true); // Start loading!
     try {
-      const response = await fetch(`${API_BASE_URL}/lidl_deals`);
+      const response = await fetch(`${API_BASE_URL}/lidl_deals?mode=${activeMode}`);
 
       if (!response.ok) {
         throw new Error(`Server returned ${response.status}: ${response.statusText}`);
       }
 
       const json = await response.json();
-      setDealsCache(prev_object => ({ ...prev_object, lidl: json.deals }));
+      setDealsCache(prev_object => ({ ...prev_object, [cacheKey]: json.deals }));
       setErrorMsg(null);
     } catch (error) {
       console.error(error);
@@ -66,14 +67,14 @@ export default function App() {
   const getFotexDeals = async () => {
     setIsLoading(true); 
     try {
-      const response = await fetch(`${API_BASE_URL}/fotex_deals`);
+      const response = await fetch(`${API_BASE_URL}/fotex_deals?mode=${activeMode}`);
 
       if (!response.ok) {
         throw new Error(`Server returned ${response.status}: ${response.statusText}`);
       }
 
       const json = await response.json();
-      setDealsCache(prev_object => ({ ...prev_object, fotex: json.deals }));
+      setDealsCache(prev_object => ({ ...prev_object, [cacheKey]: json.deals }));
       setErrorMsg(null);
     } catch (error) {
       console.error(error);
@@ -132,6 +133,28 @@ export default function App() {
             </TouchableOpacity>
           </View>
 
+          <Text style={styles.sectionLabel}>Item Focus</Text>
+
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.modeScroll}
+          >
+
+            {MODES.map((mode) => (
+              <TouchableOpacity
+                key={mode.id}
+                style={[styles.modePill, activeMode === mode.id && styles.activeModePill]}
+                onPress={() => setActiveMode(mode.id)}
+              >
+
+              <Text style={[styles.modeText, activeMode === mode.id && styles.activeModeText]}>
+                {mode.label}
+              </Text>  
+              </TouchableOpacity>
+            ))}
+          </ScrollView>
+
           <TouchableOpacity 
             style={[styles.scanButton, isLoading && styles.scanButtonDisabled]}
             onPress={performDealAnalysis}
@@ -153,7 +176,7 @@ export default function App() {
         {isLoading ? (
           <ActivityIndicator size="large" color="#1a73e8" style={styles.spinner} />
         ) : (
-          activeStore && dealsCache[activeStore]?.map((item, index) => (
+          activeStore && dealsCache[cacheKey]?.map((item, index) => (
             <ProductCard key={`${item.id}-${index}`} deal={item} />
           ))
         )} 
@@ -179,8 +202,9 @@ const styles = StyleSheet.create({
     backgroundColor: '#e5e7eb', // light gray
     borderRadius: 25,
     padding: 4,
+    gap: 4,
     marginVertical: 15,
-    width: '92%',
+    width: '100%',
     maxWidth: 360,
   },
   title: {
@@ -192,9 +216,15 @@ const styles = StyleSheet.create({
   tab: {
     flex: 1, 
     paddingVertical: 10,
+    paddingHorizontal: 7,
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: 20,
+  },
+  tabText: {
+    color: '#4b5563',
+    fontSize: 13,
+    fontWeight: '600'
   },
   activeFotexTab: {
     backgroundColor: '#1d2f54', // Føtex Blue
@@ -210,6 +240,37 @@ const styles = StyleSheet.create({
   },
   tabText: {
     color: '#4b5563', // Gray
+  },
+  sectionLabel: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#6b7280',
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
+    marginBottom: 8,
+  },
+  modeScroll: {
+    flexDirection: 'row',
+    gap: 8,
+    paddingHorizontal: 10,
+    marginBottom: 12,
+  },
+  modePill: {
+    backgroundColor: '#e5e7eb', // Matches your switchContainer gray
+    paddingVertical: 8,
+    paddingHorizontal: 16,
+    borderRadius: 20,           // Rounded pill shape
+  },
+  activeModePill: {
+    backgroundColor: '#1a73e8', // Matches your Scan button blue when selected
+  },
+  modeText: {
+    color: '#4b5563',
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  activeModeText: {
+    color: '#ffffff',
   },
   scanButton: {
     backgroundColor: '#1a73e8', // Google Blue
