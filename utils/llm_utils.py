@@ -1,10 +1,23 @@
 import json
+import re
 
+from typing import Literal
+from pydantic import BaseModel, Field, ValidationError
 from dotenv import load_dotenv
 from google import genai
 from google.genai import types
 
 load_dotenv()  # Load environment variables from .env file
+
+class RecommendedDeal(BaseModel):
+    id: str | int = Field(description="Exact deal ID from CURRENT_FLYER_DEALS.")
+    name: str
+    price: float
+    status: Literal["Active", "Upcoming"]
+    reason: str = Field(description="Short 1-sentence reason for picking this deal.")
+
+class DealRecommendations(BaseModel):
+    deals: list[RecommendedDeal]
 
 class LLMOperator:
     """
@@ -15,7 +28,7 @@ class LLMOperator:
         self.model = "gemini-3.5-flash-lite"  
         self.prompt_presets = {
             "fitness": "Find me all matching deals on meat, pasta, rice, frozen vegetables, milk, eggs, butter, bread, cheese, skyr, corn, beans, onions, chopped tomatoes, olive oil, black and green tea, and other groceries good for a body builder. Prioritize high protein and cheapest price per kg.",
-            "everyday": "Find me all matching deals on everyday household staples: milk, butter, bread, cheese, coffee, fresh vegetables, fruit, pasta, rice, and affordable family dinner essentials.",
+            "everyday": "Find me all matching deals on everyday household staples: meat, milk, butter, eggs, bread, cheese, coffee, fresh vegetables, fruit, pasta, rice, and affordable family dinner essentials.",
             "treats": "Find me all matching deals on snacks, chocolate, chips, ice cream, soda, beer, pastries, pizza, and weekend comfort food.",
         }
 
@@ -68,20 +81,52 @@ class LLMOperator:
         {exclude_section if exclude_items else ""}
 
         Analyze the deals based ONLY on the provided JSON. 
-        Select the items that best match the user's request. 
+        Include EVERY deal from CURRENT_FLYER_DEALS that reasonably matches the user's request. Do not artificially limit the list to just a few top picks.
+        Make sure you include only food items and not non-food items like shampoo, soap, or cleaning products.
         For deals active today, set status to "Active", otherwise for deals that are yet to start, set status to "Upcoming".
-        Format your response as a valid JSON list with the Product Id, Product Name, Price, status, and a short 1-sentence reason why you picked it.
-        Example format:
-        [
-        {{"id": 11151223, "name": "Løg", "price": 6.00, "status": "Active", "reason": "Essential aromatics for meal prep at an unbeatable 8,00 kr. per kg."}},
-        {{"id": 11276652, "name": "MADVÆRKET Hakket grisekød", "price": 10.00, "status": "Upcoming", "reason": "Excellent budget-friendly lean-ish mince at just 33,33 kr. per kg, great for hitting daily protein goals."}}
-        ]
         """
         
         print("🤖 Sending deals to Gemini for analysis...")
         interaction = self.client.interactions.create(
             model=self.model,
-            input=prompt
+            input=prompt,
+            response_format={
+                "type": "text",
+                "mime_type": "application/json",
+                "schema": DealRecommendations.model_json_schema()
+            }
         )
         
         return interaction.output_text
+
+    def format_recommended_items(self, llm_recommendations: str, all_deals: list):
+        """Parses the LLM JSON output and matches against fetched deals from API using IDs"""
+        #cleaned_json = re.sub(r"^```json\s*|\s*```$", "", llm_recommendations.strip(), flags=re.MULTILINE)
+
+        try:
+            parsed = DealRecommendations.model_validate_json(llm_recommendations)
+        except ValidationError as e:
+            print(f"Error validating LLM output: {e}")
+            return []
+
+        # Create a hash table for fast lookup
+        all_deals_hash_table = {str(item["id"]): item for item in all_deals}
+
+        validated_items = []
+        seen_ids = set()
+
+        for item in parsed.deals:
+            item_id = str(item.id)
+
+            # LLM hallucination check
+            if item_id not in all_deals_hash_table:
+                print(f"❌ Warning: Item with ID {item_id} not found in the original deals. This might be a hallucination by the LLM.")
+                continue
+
+            if item_id in seen_ids:
+                continue
+
+            seen_ids.add(item_id)
+            validated_items.append(all_deals_hash_table[str(item_id)])
+
+        return validated_items
