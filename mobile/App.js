@@ -24,50 +24,10 @@ export default function App() {
 
   const cacheKey = `${activeStore}_${activeMode}`;
 
-  const getRemaDeals = async () => {
+  const getDeals = async (store) => {
     setIsLoading(true);
     try {
-      const response = await fetch(`${API_BASE_URL}/rema_deals?mode=${activeMode}`);
-
-      if (!response.ok) {
-        throw new Error(`Server returned ${response.status}: ${response.statusText}`);
-      }
-
-      const json = await response.json();
-      setDealsCache(prev_object => ({ ...prev_object, [cacheKey]: json.deals }));
-      setErrorMsg(null);
-    } catch (error) {
-      console.error(error);
-      setErrorMsg(error.message);
-    } finally {
-      setIsLoading(false); 
-    }
-  }
-
-  const getLidlDeals = async () => {
-    setIsLoading(true); // Start loading!
-    try {
-      const response = await fetch(`${API_BASE_URL}/lidl_deals?mode=${activeMode}`);
-
-      if (!response.ok) {
-        throw new Error(`Server returned ${response.status}: ${response.statusText}`);
-      }
-
-      const json = await response.json();
-      setDealsCache(prev_object => ({ ...prev_object, [cacheKey]: json.deals }));
-      setErrorMsg(null);
-    } catch (error) {
-      console.error(error);
-      setErrorMsg(error.message);
-    } finally {
-      setIsLoading(false); // Stop loading regardless of success or failure
-    }
-  }
-
-  const getFotexDeals = async () => {
-    setIsLoading(true); 
-    try {
-      const response = await fetch(`${API_BASE_URL}/fotex_deals?mode=${activeMode}`);
+      const response = await fetch(`${API_BASE_URL}/${store}_deals?mode=${activeMode}`);
 
       if (!response.ok) {
         throw new Error(`Server returned ${response.status}: ${response.statusText}`);
@@ -86,11 +46,11 @@ export default function App() {
 
   const performDealAnalysis = () => {
     if (activeStore === "rema1000") {
-      getRemaDeals();
+      getDeals("rema1000");
     } else if (activeStore === "lidl") {
-      getLidlDeals();
+      getDeals("lidl");
     } else if (activeStore === "fotex") {
-      getFotexDeals();
+      getDeals("fotex");
     }
   };
 
