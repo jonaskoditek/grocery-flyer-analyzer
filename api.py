@@ -2,11 +2,20 @@ from fastapi import FastAPI
 from dotenv import load_dotenv
 from fastapi.middleware.cors import CORSMiddleware
 
+from scrapers.etilbudsavis import EtilbudsavisClient
 from scrapers.lidl import LidlScraper
 from scrapers.rema1000 import Rema1000Scraper
 from scrapers.fotex import FotexScraper
+from utils.llm_utils import LLMOperator
 
 load_dotenv()
+
+llm_operator = LLMOperator()
+etilbudsavis_client = EtilbudsavisClient()
+
+lidl_scraper = LidlScraper(llm_operator=llm_operator)
+rema_scraper = Rema1000Scraper(llm_operator=llm_operator, etilbusdavis_client=etilbudsavis_client)
+fotex_scraper = FotexScraper(llm_operator=llm_operator, etilbusdavis_client=etilbudsavis_client)
 
 app = FastAPI(title="Grocery Deal Scanner API")
 
@@ -29,7 +38,6 @@ def health_check():
 
 @app.get("/lidl_deals")
 def get_lidl_deals(mode: str = "fitness"):
-    lidl_scraper = LidlScraper()
     recommendations = lidl_scraper.analyze_lidl_deals(mode=mode)
 
     return {
@@ -37,9 +45,9 @@ def get_lidl_deals(mode: str = "fitness"):
         "count": len(recommendations)
     }   
 
+@app.get("/rema1000_deals")
 @app.get("/rema_deals")
 def get_rema_deals(mode: str = "fitness"):
-    rema_scraper = Rema1000Scraper()
     deals = rema_scraper.analyze_rema_deals(mode=mode)
 
     return {
@@ -49,7 +57,6 @@ def get_rema_deals(mode: str = "fitness"):
 
 @app.get("/fotex_deals")
 def get_fotex_deals(mode: str = "fitness"):
-    fotex_scraper = FotexScraper()
     recommendations = fotex_scraper.analyze_fotex_deals(mode=mode)
 
     return {
