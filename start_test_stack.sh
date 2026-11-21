@@ -1,4 +1,4 @@
-uv run uvicorn api:app --reload --host 0.0.0.0 --port 8000 &
+CACHE_BACKEND=firestore uv run uvicorn api:app --reload --host 0.0.0.0 --port 8000 &
 API_PID=$!
 
 # automatically close the fastapi when exiting the script
