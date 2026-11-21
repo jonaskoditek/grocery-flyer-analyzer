@@ -3,17 +3,22 @@ import logging
 import os
 import time
 from pathlib import Path
-from typing import Any, Protocol
+from typing import Any
+from abc import ABC, abstractmethod
 
 logger = logging.getLogger(__name__)
 
 
-class CacheBackend(Protocol):
+
+class CacheBackend(ABC):
+    @abstractmethod
     def get(self, key: str) -> dict[str, Any] | None: ...
+    @abstractmethod
     def set(self, key: str, value: dict[str, Any]) -> None: ...
 
 
-class NoOpCache:
+
+class NoOpCache(CacheBackend):
     """Disables caching (default when CACHE_BACKEND is unset or 'none')."""
 
     def get(self, key: str) -> dict[str, Any] | None:
@@ -23,7 +28,8 @@ class NoOpCache:
         pass
 
 
-class LocalCache:
+
+class LocalCache(CacheBackend):
     """Stores cached JSON files locally in .cache/ for development."""
 
     def __init__(self, cache_dir: str | Path = ".cache") -> None:
@@ -48,7 +54,8 @@ class LocalCache:
             logger.warning("LocalCache write failed for '%s': %s", key, exc)
 
 
-class FirestoreCache:
+
+class FirestoreCache(CacheBackend):
     """Fail-open Firestore cache with a short in-memory L1 dict."""
 
     def __init__(
