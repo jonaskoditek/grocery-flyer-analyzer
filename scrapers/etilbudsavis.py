@@ -4,8 +4,10 @@ import re
 import requests
 import json
 
+from utils.cache import CacheBackend, NoOpCache
+
 class EtilbudsavisClient:
-    def __init__(self):
+    def __init__(self, cache: CacheBackend | None = None):
         self.session = requests.Session()
         self.session.headers.update({
             "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
@@ -14,6 +16,7 @@ class EtilbudsavisClient:
             "Origin": "https://www.tilbudsavis.dk",
             "Referer": "https://www.tilbudsavis.dk/"
         })
+        self.cache = cache or NoOpCache()
         self.fotex_dealer_id = "bdf5A"
         self.lidl_dealer_id = "71c90"
         self.rema1000_dealer_id = "11deC"
@@ -166,6 +169,19 @@ class EtilbudsavisClient:
             return []
         
         catalog_id = active_catalog.get("id")
+        offer_count = active_catalog.get("offer_count")
+        cache_key = f"etilbudsavis_{dealer_id}"
+
+        cached_data = self.cache.get(cache_key)
+        if (
+            cached_data
+            and cached_data.get("catalog_id") == catalog_id
+            and cached_data.get("offer_count") == offer_count
+            and isinstance(cached_data.get("deals"), list)
+        ):
+            print(f"Cache hit for {dealer_id} (catalog {catalog_id}).")
+            return cached_data["deals"]
+
         all_deals = []
         offset = 0
         limit = 100
@@ -186,6 +202,21 @@ class EtilbudsavisClient:
                 break  # Last page reached; skip the extra empty request
 
             offset += len(response_data)
+
+        # Cache the results for future use
+        self.cache.set(cache_key,
+            {
+                "dealer_id": dealer_id,
+                "catalog_id": catalog_id,
+                "label": active_catalog.get("label"),
+                "offer_count": offer_count,
+                "run_from": active_catalog.get("run_from"),
+                "run_till": active_catalog.get("run_till"),
+                "updated_at": datetime.now(timezone.utc).isoformat(),
+                "deals": all_deals
+            },
+        )
+        
         return all_deals
 
 if __name__ == "__main__":

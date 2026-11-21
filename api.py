@@ -6,12 +6,13 @@ from scrapers.etilbudsavis import EtilbudsavisClient
 from scrapers.lidl import LidlScraper
 from scrapers.rema1000 import Rema1000Scraper
 from scrapers.fotex import FotexScraper
+from utils.cache import build_cache_from_env
 from utils.llm_utils import LLMOperator
 
 load_dotenv()
 
 llm_operator = LLMOperator()
-etilbudsavis_client = EtilbudsavisClient()
+etilbudsavis_client = EtilbudsavisClient(cache=build_cache_from_env())
 
 lidl_scraper = LidlScraper(llm_operator=llm_operator)
 rema_scraper = Rema1000Scraper(llm_operator=llm_operator, etilbusdavis_client=etilbudsavis_client)
