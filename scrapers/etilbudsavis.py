@@ -213,15 +213,15 @@ class EtilbudsavisClient:
             if not catalog_id:
                 continue
             offer_count = catalog.get("offer_count")
-            cached_entry = cached_catalogs.get(catalog_id)
+            cached_catalog = cached_catalogs.get(catalog_id)
 
             if (
-                isinstance(cached_entry, dict)
-                and cached_entry.get("offer_count") == offer_count
-                and isinstance(cached_entry.get("deals"), list)
+                isinstance(cached_catalog, dict)
+                and cached_catalog.get("offer_count") == offer_count
+                and isinstance(cached_catalog.get("deals"), list)
             ):
                 print(f"Cache hit for {dealer_id} (catalog {catalog_id}).")
-                deals = cached_entry["deals"]
+                deals = cached_catalog["deals"]
             else:
                 deals = self._fetch_catalog_offers(catalog_id, dealer_id)
                 update_cache = True
