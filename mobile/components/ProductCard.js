@@ -65,9 +65,11 @@ const styles = StyleSheet.create({
         padding: 12,
         shadowColor: '#000',
         shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.08,
+        //shadowOpacity: 0.08,
+        borderWidth: 1,
+        borderColor: '#e5e7eb', // light gray border
         shadowRadius: 6,
-        elevation: 3, 
+        //elevation: 3, 
         minHeight: 110,
     },
     imageContainer: {

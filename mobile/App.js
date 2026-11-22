@@ -1,6 +1,7 @@
 import { StatusBar } from 'expo-status-bar';
-import { Button, StyleSheet, Text, View, ScrollView, FlatList, TouchableOpacity, ActivityIndicator } from 'react-native';
+import { StyleSheet, Text, View, FlatList, TouchableOpacity, ActivityIndicator } from 'react-native';
 import { useState } from 'react';
+import { Ionicons } from '@expo/vector-icons';
 
 import ProductCard from './components/ProductCard';
 
@@ -9,10 +10,16 @@ const LOCAL_URL = process.env.EXPO_PUBLIC_LOCAL_API_URL;
 
 const API_BASE_URL = __DEV__ ? LOCAL_URL : CLOUD_URL;
 
+const STORES = [
+  { id: "rema1000", label: "Rema 1000", activeStyle: "activeRemaTab" },
+  { id: "lidl", label: "Lidl", activeStyle: "activeLidlTab" },
+  { id: "fotex", label: "Føtex", activeStyle: "activeFotexTab" },
+];
+
 const MODES = [
-  { id: "fitness", label: "💪 Fitness" },
-  { id: "everyday", label: "🥦 Everyday" },
-  { id: "treats", label: "🍕 Treats" },
+  { id: "fitness", label: "Fitness", icon: "barbell-outline" },
+  { id: "everyday", label: "Everyday", icon: "nutrition-outline" },
+  { id: "treats", label: "Treats", icon: "pizza-outline" },
 ];
 
 export default function App() {
@@ -42,89 +49,81 @@ export default function App() {
     } finally {
       setIsLoading(false);
     }
-  }
+  };
 
   const performDealAnalysis = () => {
-    if (activeStore === "rema1000") {
-      getDeals("rema1000");
-    } else if (activeStore === "lidl") {
-      getDeals("lidl");
-    } else if (activeStore === "fotex") {
-      getDeals("fotex");
+    if (activeStore) {
+      getDeals(activeStore);
     }
   };
 
   const deals = activeStore && !isLoading ? (dealsCache[cacheKey] || []) : [];
 
   const listHeader = (
-    <>
-      <View style={styles.headerContainer}>
-        <Text style={styles.title}>🛒 Grocery Flyer Analyzer</Text>
-
-        <View style={styles.switchContainer}>
-          <TouchableOpacity
-            style={[styles.tab, activeStore === "rema1000" && styles.activeRemaTab]}
-            onPress={() => setActiveStore("rema1000")}
-          >
-            <Text style={[styles.tabText, activeStore === "rema1000" && styles.activeText]}>
-              🔴 Rema 1000
-            </Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[styles.tab, activeStore === "lidl" && styles.activeLidlTab]}
-            onPress={() => setActiveStore("lidl")}
-          >
-            <Text style={[styles.tabText, activeStore === "lidl" && styles.activeText]}>
-              🟡 Lidl
-            </Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[styles.tab, activeStore === "fotex" && styles.activeFotexTab]}
-            onPress={() => setActiveStore("fotex")}
-          >
-            <Text style={[styles.tabText, activeStore === "fotex" && styles.activeText]}>
-              🔵 Føtex
-            </Text>
-          </TouchableOpacity>
+    <View style={styles.headerContainer}>
+      <View style={styles.brandRow}>
+        <View style={styles.brandIconBadge}>
+          <Ionicons name="cart-outline" size={18} color="#1a73e8" />
         </View>
-
-        <Text style={styles.sectionLabel}>Item Focus</Text>
-
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.modeScroll}
-        >
-
-          {MODES.map((mode) => (
-            <TouchableOpacity
-              key={mode.id}
-              style={[styles.modePill, activeMode === mode.id && styles.activeModePill]}
-              onPress={() => setActiveMode(mode.id)}
-            >
-
-            <Text style={[styles.modeText, activeMode === mode.id && styles.activeModeText]}>
-              {mode.label}
-            </Text>  
-            </TouchableOpacity>
-          ))}
-        </ScrollView>
-
-        <TouchableOpacity 
-          style={[styles.scanButton, isLoading && styles.scanButtonDisabled]}
-          onPress={performDealAnalysis}
-          activeOpacity={0.8}
-          disabled={isLoading || !activeStore}
-        >
-          <Text style={styles.scanButtonText}>
-            {isLoading ? "Scanning..." : "Scan Deals"}
-          </Text>
-        </TouchableOpacity>
+        <Text style={styles.title}>
+          Grocery Deal <Text style={styles.titleAccent}>Scanner</Text>
+        </Text>
       </View>
 
-      {/* Display Error if any */}
+      <View style={styles.switchContainer}>
+        {STORES.map((store) => {
+          const isActive = activeStore === store.id;
+          return (
+            <TouchableOpacity
+              key={store.id}
+              style={[styles.tab, isActive && styles[store.activeStyle]]}
+              onPress={() => setActiveStore(store.id)}
+              activeOpacity={0.8}
+            >
+              <Text style={[styles.tabText, isActive && styles.activeText]}>
+                {store.label}
+              </Text>
+            </TouchableOpacity>
+          );
+        })}
+      </View>
+
+      <Text style={styles.sectionLabel}>Item Focus</Text>
+
+      <View style={styles.modeRow}>
+        {MODES.map((mode) => {
+          const isActive = activeMode === mode.id;
+          return (
+            <TouchableOpacity
+              key={mode.id}
+              style={[styles.modePill, isActive && styles.activeModePill]}
+              onPress={() => setActiveMode(mode.id)}
+              activeOpacity={0.8}
+            >
+              <Ionicons
+                name={mode.icon}
+                size={15}
+                color={isActive ? '#ffffff' : '#4b5563'}
+              />
+              <Text style={[styles.modeText, isActive && styles.activeModeText]}>
+                {mode.label}
+              </Text>
+            </TouchableOpacity>
+          );
+        })}
+      </View>
+
+      <TouchableOpacity
+        style={[styles.scanButton, (isLoading || !activeStore) && styles.scanButtonDisabled]}
+        onPress={performDealAnalysis}
+        activeOpacity={0.85}
+        disabled={isLoading || !activeStore}
+      >
+        <Text style={styles.scanButtonText}>
+          {isLoading ? "Scanning..." : "Scan Deals"}
+        </Text>
+      </TouchableOpacity>
+
       {errorMsg && (
         <Text style={styles.errorMsg}>{errorMsg}</Text>
       )}
@@ -132,8 +131,24 @@ export default function App() {
       {isLoading && (
         <ActivityIndicator size="large" color="#1a73e8" style={styles.spinner} />
       )}
-    </>
+    </View>
   );
+
+  const emptyState = !isLoading && !errorMsg ? (
+    <View style={styles.emptyCard}>
+      <View style={styles.emptyIconCircle}>
+        <Ionicons name="pricetag-outline" size={22} color="#1a73e8" />
+      </View>
+      <Text style={styles.emptyTitle}>
+        {activeStore ? "Ready when you are" : "Pick a store to start"}
+      </Text>
+      <Text style={styles.emptySubtitle}>
+        {activeStore
+          ? "Tap Scan Deals to pull this week's best offers."
+          : "Choose Rema 1000, Lidl, or Føtex above, then pick your focus."}
+      </Text>
+    </View>
+  ) : null;
 
   return (
     <View style={styles.container}>
@@ -142,6 +157,7 @@ export default function App() {
         keyExtractor={(item, index) => `${item.id}-${index}`}
         renderItem={({ item }) => <ProductCard deal={item} />}
         ListHeaderComponent={listHeader}
+        ListEmptyComponent={emptyState}
         style={styles.scrollBox}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
@@ -159,55 +175,36 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#f3f4f6',
-    paddingTop: 60,
+    paddingTop: 72,
   },
   headerContainer: {
     alignItems: 'center',
-    marginBottom: 20,
+    marginBottom: 24,
   },
-  switchContainer: {
+  brandRow: {
     flexDirection: 'row',
-    backgroundColor: '#e5e7eb', // light gray
-    borderRadius: 25,
-    padding: 4,
-    gap: 4,
-    marginVertical: 15,
+    alignItems: 'center',
+    gap: 10,
     width: '100%',
     maxWidth: 360,
+    marginBottom: 24,
   },
-  title: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    marginBottom: 15,
-    color: '#1a1a1a', 
-  },
-  tab: {
-    flex: 1, 
-    paddingVertical: 10,
-    paddingHorizontal: 7,
+  brandIconBadge: {
+    width: 34,
+    height: 34,
+    borderRadius: 11,
+    backgroundColor: '#e8f0fe',
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: 20,
   },
-  tabText: {
-    color: '#4b5563',
-    fontSize: 13,
-    fontWeight: '600'
+  title: {
+    fontSize: 22,
+    fontWeight: '700',
+    color: '#111827',
+    letterSpacing: -0.3,
   },
-  activeFotexTab: {
-    backgroundColor: '#1d2f54', // Føtex Blue
-  },
-  activeLidlTab: {
-    backgroundColor: '#0050aa', // Lidl Blue
-  },
-  activeRemaTab: {
-    backgroundColor: '#e60000', // Rema Red
-  },
-  activeText: {
-    color: '#ffffff', // White
-  },
-  tabText: {
-    color: '#4b5563', // Gray
+  titleAccent: {
+    color: '#1a73e8',
   },
   sectionLabel: {
     fontSize: 12,
@@ -215,52 +212,133 @@ const styles = StyleSheet.create({
     color: '#6b7280',
     textTransform: 'uppercase',
     letterSpacing: 0.5,
-    marginBottom: 8,
+    marginBottom: 10,
   },
-  modeScroll: {
+  switchContainer: {
     flexDirection: 'row',
+    backgroundColor: '#e5e7eb',
+    borderRadius: 25,
+    padding: 4,
+    gap: 4,
+    marginBottom: 20,
+    width: '100%',
+    maxWidth: 360,
+  },
+  tab: {
+    flex: 1,
+    paddingVertical: 10,
+    paddingHorizontal: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 21,
+  },
+  tabText: {
+    color: '#4b5563',
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  activeFotexTab: {
+    backgroundColor: '#1d2f54',
+  },
+  activeLidlTab: {
+    backgroundColor: '#0050aa',
+  },
+  activeRemaTab: {
+    backgroundColor: '#e60000',
+  },
+  activeText: {
+    color: '#ffffff',
+    fontWeight: '700',
+  },
+  modeRow: {
+    flexDirection: 'row',
+    justifyContent: 'center',
     gap: 8,
-    paddingHorizontal: 10,
-    marginBottom: 12,
+    marginBottom: 26,
   },
   modePill: {
-    backgroundColor: '#e5e7eb', // Matches your switchContainer gray
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: '#ffffff',
     paddingVertical: 8,
-    paddingHorizontal: 16,
-    borderRadius: 20,           // Rounded pill shape
+    paddingHorizontal: 14,
+    borderRadius: 20,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.05,
+    shadowRadius: 3,
+    elevation: 1,
   },
   activeModePill: {
-    backgroundColor: '#1a73e8', // Matches your Scan button blue when selected
+    backgroundColor: '#1a73e8',
+    shadowColor: '#1a73e8',
+    shadowOpacity: 0.25,
+    shadowRadius: 6,
+    elevation: 3,
   },
   modeText: {
     color: '#4b5563',
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: '600',
   },
   activeModeText: {
     color: '#ffffff',
   },
   scanButton: {
-    backgroundColor: '#1a73e8', // Google Blue
-    paddingVertical: 12,
-    paddingHorizontal: 32,
-    borderRadius: 24, // Pill shape
-    elevation: 2, 
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.15,
-    shadowRadius: 4,
-    marginTop: 10,
+    backgroundColor: '#1a73e8',
+    paddingVertical: 14,
+    paddingHorizontal: 37,
+    borderRadius: 24,
+    shadowColor: '#1a73e8',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.25,
+    shadowRadius: 6,
+    elevation: 3,
   },
   scanButtonDisabled: {
-    backgroundColor: '#9ca3af', // Grey when disabled
-    elevation: 0, // Remove shadow
+    backgroundColor: '#9ca3af',
+    shadowOpacity: 0,
+    elevation: 0,
   },
   scanButtonText: {
     color: '#ffffff',
-    fontSize: 16,
+    fontSize: 15,
     fontWeight: '600',
-    letterSpacing: 0.25,
+    letterSpacing: 0.2,
+  },
+  emptyCard: {
+    backgroundColor: '#ffffff',
+    borderRadius: 16,
+    paddingVertical: 28,
+    paddingHorizontal: 20,
+    alignItems: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.06,
+    shadowRadius: 6,
+    elevation: 2,
+  },
+  emptyIconCircle: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: '#e8f0fe',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 12,
+  },
+  emptyTitle: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: '#1f2937',
+    marginBottom: 4,
+  },
+  emptySubtitle: {
+    fontSize: 13,
+    color: '#6b7280',
+    textAlign: 'center',
+    lineHeight: 18,
   },
   scrollBox: {
     width: '100%',
@@ -270,16 +348,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
   },
   spinner: {
-    marginTop: 40,
-  },
-  jsonText: {
-    fontFamily: 'monospace',
-    fontSize: 12,
-    color: '#374151',
+    marginTop: 32,
   },
   errorMsg: {
-    color: 'red', 
+    color: '#dc2626',
     textAlign: 'center',
-    marginTop: 10
+    marginTop: 12,
+    fontSize: 13,
   },
 });
