@@ -60,6 +60,49 @@ def test_get_active_catalogs_filters_by_time_and_offer_count():
     active = client.get_active_catalogs("71c90")
     assert [c["id"] for c in active] == ["active_food", "active_extra"]
 
+def test_get_all_flyer_deals_same_catalog_id_and_different_offer_count_triggers_cache_refresh():
+    now = datetime.now(timezone.utc)
+    past = (now - timedelta(days=2)).strftime("%Y-%m-%dT%H:%M:%S+0000")
+    future = (now + timedelta(days=2)).strftime("%Y-%m-%dT%H:%M:%S+0000")
+
+    cache = InMemoryCache()
+    client = EtilbudsavisClient(cache=cache)
+
+    current_catalogs = [
+        {"id": "cat_a", "label": "Fast lav pris", "offer_count": 1, "run_from": past, "run_till": future}
+    ]
+    current_offers = [_make_offer("o1", "Skyr", 15.0)]
+    offer_calls = []
+
+    def fake_get(url):
+        if "v2/catalogs" in url:
+            return _mock_response(current_catalogs)
+        offer_calls.append(url)
+        return _mock_response(current_offers)
+
+    client.session = MagicMock()
+    client.session.get.side_effect = fake_get
+
+    # 1. Initial fetch populates cache with offer_count=1
+    deals_1 = client.get_all_flyer_deals("71c90")
+    assert [d["id"] for d in deals_1] == ["o1"]
+    assert len(offer_calls) == 1
+
+    # 2. Same catalog_id, but offer_count increases to 2 -> must re-fetch and update cache
+    current_catalogs[0]["offer_count"] = 2
+    current_offers = [_make_offer("o1", "Skyr", 15.0), _make_offer("o2", "Milk", 10.0)]
+    offer_calls.clear()
+
+    deals_2 = client.get_all_flyer_deals("71c90")
+    assert [d["id"] for d in deals_2] == ["o1", "o2"]
+    assert len(offer_calls) == 1
+    assert cache.store["etilbudsavis_71c90"]["catalogs"]["cat_a"]["offer_count"] == 2
+
+    # 3. Subsequent call with offer_count=2 hits refreshed cache
+    offer_calls.clear()
+    deals_3 = client.get_all_flyer_deals("71c90")
+    assert [d["id"] for d in deals_3] == ["o1", "o2"]
+    assert offer_calls == []
 
 def test_get_all_flyer_deals_caches_per_catalog_prunes_expired_and_dedups():
     now = datetime.now(timezone.utc)

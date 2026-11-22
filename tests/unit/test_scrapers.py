@@ -1,9 +1,10 @@
 import pytest
 
 from scrapers.fotex import FotexScraper
+from scrapers.etilbudsavis import EtilbudsavisClient
 
 def test_extract_package_size_standard_weight():
-    fotex_scraper = FotexScraper()
+    etilbudsavis_client = EtilbudsavisClient()
     
     item = {
         "quantity": {
@@ -14,6 +15,6 @@ def test_extract_package_size_standard_weight():
         "description": ""
     }
 
-    result = fotex_scraper.extract_package_size(item)
+    result = etilbudsavis_client.extract_package_size(item)
 
     assert result == "500 g"
