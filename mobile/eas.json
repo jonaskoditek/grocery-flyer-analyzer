@@ -6,6 +6,9 @@
         "preview": {
             "android": {
                 "buildType": "apk"
+            },
+            "env": {
+                "EXPO_PUBLIC_CLOUD_API_URL": "https://grocery-flyer-analyzer-40589705487.europe-west1.run.app"
             }
         }
     }
