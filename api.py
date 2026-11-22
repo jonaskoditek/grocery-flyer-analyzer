@@ -14,7 +14,7 @@ load_dotenv()
 llm_operator = LLMOperator()
 etilbudsavis_client = EtilbudsavisClient(cache=build_cache_from_env())
 
-lidl_scraper = LidlScraper(llm_operator=llm_operator)
+lidl_scraper = LidlScraper(llm_operator=llm_operator, etilbusdavis_client=etilbudsavis_client)
 rema_scraper = Rema1000Scraper(llm_operator=llm_operator, etilbusdavis_client=etilbudsavis_client)
 fotex_scraper = FotexScraper(llm_operator=llm_operator, etilbusdavis_client=etilbudsavis_client)
 
