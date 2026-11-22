@@ -1,5 +1,5 @@
 import { StatusBar } from 'expo-status-bar';
-import { Button, StyleSheet, Text, View, ScrollView, TouchableOpacity, ActivityIndicator } from 'react-native';
+import { Button, StyleSheet, Text, View, ScrollView, FlatList, TouchableOpacity, ActivityIndicator } from 'react-native';
 import { useState } from 'react';
 
 import ProductCard from './components/ProductCard';
@@ -54,93 +54,101 @@ export default function App() {
     }
   };
 
-  return (
-    <View style={styles.container}>
-      <ScrollView 
-        style={styles.scrollBox}
-        contentContainerStyle={styles.scrollContent}
-        showsVerticalScrollIndicator={false}
-      >
-        <View style={styles.headerContainer}>
-          <Text style={styles.title}>🛒 Grocery Flyer Analyzer</Text>
+  const deals = activeStore && !isLoading ? (dealsCache[cacheKey] || []) : [];
 
-          <View style={styles.switchContainer}>
-            <TouchableOpacity
-              style={[styles.tab, activeStore === "rema1000" && styles.activeRemaTab]}
-              onPress={() => setActiveStore("rema1000")}
-            >
-              <Text style={[styles.tabText, activeStore === "rema1000" && styles.activeText]}>
-                🔴 Rema 1000
-              </Text>
-            </TouchableOpacity>
+  const listHeader = (
+    <>
+      <View style={styles.headerContainer}>
+        <Text style={styles.title}>🛒 Grocery Flyer Analyzer</Text>
 
-            <TouchableOpacity
-              style={[styles.tab, activeStore === "lidl" && styles.activeLidlTab]}
-              onPress={() => setActiveStore("lidl")}
-            >
-              <Text style={[styles.tabText, activeStore === "lidl" && styles.activeText]}>
-                🟡 Lidl
-              </Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={[styles.tab, activeStore === "fotex" && styles.activeFotexTab]}
-              onPress={() => setActiveStore("fotex")}
-            >
-              <Text style={[styles.tabText, activeStore === "fotex" && styles.activeText]}>
-                🔵 Føtex
-              </Text>
-            </TouchableOpacity>
-          </View>
-
-          <Text style={styles.sectionLabel}>Item Focus</Text>
-
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.modeScroll}
+        <View style={styles.switchContainer}>
+          <TouchableOpacity
+            style={[styles.tab, activeStore === "rema1000" && styles.activeRemaTab]}
+            onPress={() => setActiveStore("rema1000")}
           >
+            <Text style={[styles.tabText, activeStore === "rema1000" && styles.activeText]}>
+              🔴 Rema 1000
+            </Text>
+          </TouchableOpacity>
 
-            {MODES.map((mode) => (
-              <TouchableOpacity
-                key={mode.id}
-                style={[styles.modePill, activeMode === mode.id && styles.activeModePill]}
-                onPress={() => setActiveMode(mode.id)}
-              >
-
-              <Text style={[styles.modeText, activeMode === mode.id && styles.activeModeText]}>
-                {mode.label}
-              </Text>  
-              </TouchableOpacity>
-            ))}
-          </ScrollView>
-
-          <TouchableOpacity 
-            style={[styles.scanButton, isLoading && styles.scanButtonDisabled]}
-            onPress={performDealAnalysis}
-            activeOpacity={0.8}
-            disabled={isLoading || !activeStore}
+          <TouchableOpacity
+            style={[styles.tab, activeStore === "lidl" && styles.activeLidlTab]}
+            onPress={() => setActiveStore("lidl")}
           >
-            <Text style={styles.scanButtonText}>
-              {isLoading ? "Scanning..." : "Scan Deals"}
+            <Text style={[styles.tabText, activeStore === "lidl" && styles.activeText]}>
+              🟡 Lidl
+            </Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[styles.tab, activeStore === "fotex" && styles.activeFotexTab]}
+            onPress={() => setActiveStore("fotex")}
+          >
+            <Text style={[styles.tabText, activeStore === "fotex" && styles.activeText]}>
+              🔵 Føtex
             </Text>
           </TouchableOpacity>
         </View>
 
-        {/* Display Error if any */}
-        {errorMsg && (
-          <Text style={styles.errorMsg}>{errorMsg}</Text>
-        )}
+        <Text style={styles.sectionLabel}>Item Focus</Text>
 
-        {/* 4. Display the native loading spinner OR the output */}
-        {isLoading ? (
-          <ActivityIndicator size="large" color="#1a73e8" style={styles.spinner} />
-        ) : (
-          activeStore && dealsCache[cacheKey]?.map((item, index) => (
-            <ProductCard key={`${item.id}-${index}`} deal={item} />
-          ))
-        )} 
-      </ScrollView>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.modeScroll}
+        >
+
+          {MODES.map((mode) => (
+            <TouchableOpacity
+              key={mode.id}
+              style={[styles.modePill, activeMode === mode.id && styles.activeModePill]}
+              onPress={() => setActiveMode(mode.id)}
+            >
+
+            <Text style={[styles.modeText, activeMode === mode.id && styles.activeModeText]}>
+              {mode.label}
+            </Text>  
+            </TouchableOpacity>
+          ))}
+        </ScrollView>
+
+        <TouchableOpacity 
+          style={[styles.scanButton, isLoading && styles.scanButtonDisabled]}
+          onPress={performDealAnalysis}
+          activeOpacity={0.8}
+          disabled={isLoading || !activeStore}
+        >
+          <Text style={styles.scanButtonText}>
+            {isLoading ? "Scanning..." : "Scan Deals"}
+          </Text>
+        </TouchableOpacity>
+      </View>
+
+      {/* Display Error if any */}
+      {errorMsg && (
+        <Text style={styles.errorMsg}>{errorMsg}</Text>
+      )}
+
+      {isLoading && (
+        <ActivityIndicator size="large" color="#1a73e8" style={styles.spinner} />
+      )}
+    </>
+  );
+
+  return (
+    <View style={styles.container}>
+      <FlatList
+        data={deals}
+        keyExtractor={(item, index) => `${item.id}-${index}`}
+        renderItem={({ item }) => <ProductCard deal={item} />}
+        ListHeaderComponent={listHeader}
+        style={styles.scrollBox}
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+        initialNumToRender={10}
+        windowSize={5}
+        removeClippedSubviews={true}
+      />
 
       <StatusBar style="auto" />
     </View>
