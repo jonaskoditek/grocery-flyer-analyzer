@@ -119,21 +119,27 @@ class EtilbudsavisClient:
         # Case 3: Single item with no measurements
         return None
 
-    def get_active_catalog(self, dealer_id: str):
+    def get_active_catalogs(self, dealer_id: str) -> list[dict]:
+        """Return all currently active catalogs with more than 0 offers."""
         url = f"https://api.etilbudsavis.dk/v2/catalogs?dealer_ids={dealer_id}"
         response = self.session.get(url)
         response.raise_for_status()
         response_data = response.json()
 
         now = datetime.now(timezone.utc)
+        active_catalogs = []
         for catalog in response_data:
-            valid_from = self.iso_to_datetime(catalog.get("run_from"))
-            valid_to = self.iso_to_datetime(catalog.get("run_till"))
+            run_from = catalog.get("run_from")
+            run_till = catalog.get("run_till")
+            if not run_from or not run_till:
+                continue
 
-            if valid_from <= now <= valid_to and "uge" in catalog.get("label", "").lower():
-                return catalog
+            valid_from = self.iso_to_datetime(run_from)
+            valid_to = self.iso_to_datetime(run_till)
+            if valid_from <= now <= valid_to and (catalog.get("offer_count") or 0) > 0:
+                active_catalogs.append(catalog)
 
-        return response_data[0] if response_data else []
+        return active_catalogs
 
     def _normalize_offer(self, item: dict) -> dict:
         pricing = item.get("pricing") or {}
@@ -161,28 +167,9 @@ class EtilbudsavisClient:
             "image_url": (item.get("images") or {}).get("view"),
         }
 
-    def get_all_flyer_deals(self, dealer_id: str) -> list[dict]:
-        active_catalog = self.get_active_catalog(dealer_id)
-
-        if not active_catalog:
-            print(f"No active catalog found for dealer {dealer_id}.")
-            return []
-        
-        catalog_id = active_catalog.get("id")
-        offer_count = active_catalog.get("offer_count")
-        cache_key = f"etilbudsavis_{dealer_id}"
-
-        cached_data = self.cache.get(cache_key)
-        if (
-            cached_data
-            and cached_data.get("catalog_id") == catalog_id
-            and cached_data.get("offer_count") == offer_count
-            and isinstance(cached_data.get("deals"), list)
-        ):
-            print(f"Cache hit for {dealer_id} (catalog {catalog_id}).")
-            return cached_data["deals"]
-
-        all_deals = []
+    def _fetch_catalog_offers(self, catalog_id: str, dealer_id: str) -> list[dict]:
+        """Paginate and normalize all offers for a single catalog."""
+        deals = []
         offset = 0
         limit = 100
 
@@ -195,28 +182,79 @@ class EtilbudsavisClient:
             if not response_data:
                 break
 
-            all_deals.extend(self._normalize_offer(item) for item in response_data)
-            print(f"Fetched {len(all_deals)} deals for {dealer_id} so far...")
+            deals.extend(self._normalize_offer(item) for item in response_data)
+            print(f"Fetched {len(deals)} deals for {dealer_id} (catalog {catalog_id}) so far...")
 
             if len(response_data) < limit:
                 break  # Last page reached; skip the extra empty request
 
             offset += len(response_data)
 
-        # Cache the results for future use
-        self.cache.set(cache_key,
-            {
-                "dealer_id": dealer_id,
-                "catalog_id": catalog_id,
-                "label": active_catalog.get("label"),
+        return deals
+
+    def get_all_flyer_deals(self, dealer_id: str) -> list[dict]:
+        active_catalogs = self.get_active_catalogs(dealer_id)
+
+        if not active_catalogs:
+            print(f"No active catalogs found for dealer {dealer_id}.")
+            return []
+
+        cache_key = f"etilbudsavis_{dealer_id}"
+        cached_doc = self.cache.get(cache_key) or {}
+        cached_catalogs = cached_doc.get("catalogs")
+        if not isinstance(cached_catalogs, dict):
+            cached_catalogs = {}
+
+        new_catalogs: dict[str, dict] = {}
+        update_cache = False
+
+        for catalog in active_catalogs:
+            catalog_id = catalog.get("id")
+            if not catalog_id:
+                continue
+            offer_count = catalog.get("offer_count")
+            cached_entry = cached_catalogs.get(catalog_id)
+
+            if (
+                isinstance(cached_entry, dict)
+                and cached_entry.get("offer_count") == offer_count
+                and isinstance(cached_entry.get("deals"), list)
+            ):
+                print(f"Cache hit for {dealer_id} (catalog {catalog_id}).")
+                deals = cached_entry["deals"]
+            else:
+                deals = self._fetch_catalog_offers(catalog_id, dealer_id)
+                update_cache = True
+
+            new_catalogs[catalog_id] = {
+                "label": catalog.get("label"),
                 "offer_count": offer_count,
-                "run_from": active_catalog.get("run_from"),
-                "run_till": active_catalog.get("run_till"),
-                "updated_at": datetime.now(timezone.utc).isoformat(),
-                "deals": all_deals
-            },
-        )
-        
+                "run_from": catalog.get("run_from"),
+                "run_till": catalog.get("run_till"),
+                "deals": deals,
+            }
+
+        if update_cache or set(new_catalogs.keys()) != set(cached_catalogs.keys()):
+            self.cache.set(
+                cache_key,
+                {
+                    "dealer_id": dealer_id,
+                    "updated_at": datetime.now(timezone.utc).isoformat(),
+                    "catalogs": new_catalogs,
+                },
+            )
+
+        all_deals = []
+        seen_ids = set()
+        for entry in new_catalogs.values():
+            for deal in entry["deals"]:
+                deal_id = deal.get("id")
+                if deal_id is not None and deal_id in seen_ids:
+                    continue
+                if deal_id is not None:
+                    seen_ids.add(deal_id)
+                all_deals.append(deal)
+
         return all_deals
 
 if __name__ == "__main__":
