@@ -27,7 +27,7 @@ class LLMOperator:
         self.client = genai.Client()
         self.model = "gemini-3.5-flash-lite"  
         self.prompt_presets = {
-            "fitness": "Find me all matching deals on meat, pasta, rice, frozen vegetables, milk, eggs, butter, bread, cheese, skyr, corn, beans, onions, chopped tomatoes, olive oil, black and green tea, and other groceries good for a body builder. Prioritize high protein and cheapest price per kg.",
+            "fitness": "Find me all matching deals on meat, fish, pasta, rice, frozen vegetables, milk, eggs, butter, bread, cheese, skyr, corn, beans, onions, chopped tomatoes, olive oil, black and green tea, and other groceries good for a body builder. Prioritize high protein and cheapest price per kg.",
             "everyday": "Find me all matching deals on everyday household staples: meat, milk, butter, eggs, bread, cheese, coffee, fresh vegetables, fruit, pasta, rice, and affordable family dinner essentials.",
             "treats": "Find me all matching deals on snacks, chocolate, chips, ice cream, soda, beer, pastries, pizza, and weekend comfort food.",
         }
@@ -81,7 +81,7 @@ class LLMOperator:
         {exclude_section if exclude_items else ""}
 
         Analyze the deals based ONLY on the provided JSON. 
-        Include EVERY deal from CURRENT_FLYER_DEALS that reasonably matches the user's request. Do not artificially limit the list to just a few top picks.
+        Select up to the top 35 best-value deals from CURRENT_FLYER_DEALS that best match the user's request, prioritizing standout discounts and the lowest price per kg/unit.
         Make sure you include only food items and not non-food items like shampoo, soap, or cleaning products.
         For deals active today, set status to "Active", otherwise for deals that are yet to start, set status to "Upcoming".
         """
