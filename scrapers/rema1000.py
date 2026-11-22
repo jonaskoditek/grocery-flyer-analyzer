@@ -125,7 +125,7 @@ class Rema1000Scraper:
         item_id = item.get("id")
         item_name = item.get("display_name")
         scan_result = self.search_rema1000(item_id, item_name)
-        print(f"Scanned {item_name}: {scan_result}")
+        #print(f"Scanned {item_name}: {scan_result}")
 
         current_price = scan_result.get("price")
         normal_price = scan_result.get("normal_price")
@@ -192,7 +192,11 @@ class Rema1000Scraper:
         Analyzes current deals from REMA 1000's active flyer and user's item watchlist.
         """
         watchlist_config_path = "config/rema_watchlist_config.yaml"
-        watchlist_deals = self.analyze_rema_watchlist(watchlist_config_path)
+        watchlist_deals = (
+            self.analyze_rema_watchlist(watchlist_config_path)
+            if mode in ("fitness", "everyday")
+            else []
+        )
 
         flyer_deals = self.etilbudsavis_client.get_all_flyer_deals(self.etilbudsavis_client.rema1000_dealer_id)
 
