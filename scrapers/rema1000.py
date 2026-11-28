@@ -96,15 +96,15 @@ class Rema1000Scraper:
 
         except requests.exceptions.RequestException as e:
             print(f"Network error fetching from REMA1000: {e}")
-            return []
+            return None
 
         except ValueError:
             print("Error: REMA 1000 did not return valid JSON.")
-            return []
+            return None
 
-        except KeyError as e:
-            print(f"Error parsing Rema 1000 data. Missing key: {e}")
-            return []
+        except (KeyError, IndexError) as e:
+            print(f"Error parsing Rema 1000 data. Missing key/index: {e}")
+            return None
 
     def print_deals_table(self, deals):
         if not deals:
@@ -125,10 +125,14 @@ class Rema1000Scraper:
         item_id = item.get("id")
         item_name = item.get("display_name")
         scan_result = self.search_rema1000(item_id, item_name)
-        #print(f"Scanned {item_name}: {scan_result}")
+
+        if not isinstance(scan_result, dict) or not scan_result.get("is_on_sale"):
+            return None
 
         current_price = scan_result.get("price")
         normal_price = scan_result.get("normal_price")
+        if current_price is None:
+            return None
 
         savings = 0.0
         discount_pct = 0.0
@@ -141,20 +145,18 @@ class Rema1000Scraper:
         price_per_unit = scan_result.get("price_per_unit")
         image_url = scan_result.get("image_url")
         
-        if scan_result and scan_result.get("is_on_sale"):
-            return {
-                "id": item_id,
-                "store": "REMA 1000",
-                "name": item_name,
-                "current_price": current_price,
-                "normal_price": normal_price,
-                "savings": savings,
-                "discount_pct": discount_pct,
-                "package_size": package_size,
-                "price_per_unit": price_per_unit,
-                "image_url": image_url
-            }
-        return None
+        return {
+            "id": item_id,
+            "store": "REMA 1000",
+            "name": item_name,
+            "current_price": current_price,
+            "normal_price": normal_price,
+            "savings": savings,
+            "discount_pct": discount_pct,
+            "package_size": package_size,
+            "price_per_unit": price_per_unit,
+            "image_url": image_url
+        }
 
     def fetch_all_deals_fast(self, watchlist):
         """Fetches all items in the watchlist at the same time using threads."""
