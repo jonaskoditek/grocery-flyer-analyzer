@@ -17,9 +17,9 @@ const STORES = [
 ];
 
 const MODES = [
-  { id: "fitness", label: "Fitness", icon: "barbell-outline" },
-  { id: "everyday", label: "Everyday", icon: "nutrition-outline" },
-  { id: "treats", label: "Treats", icon: "pizza-outline" },
+  { id: "fitness", label: "Fitness", icon: "barbell-outline", color: "#16a34a" },
+  { id: "everyday", label: "Everyday", icon: "basket", color: "#1a73e8"  },
+  { id: "treats", label: "Treats", icon: "pizza-outline", color: "#db2777" },
 ];
 
 export default function App() {
@@ -91,26 +91,29 @@ export default function App() {
       <Text style={styles.sectionLabel}>Item Focus</Text>
 
       <View style={styles.modeRow}>
-        {MODES.map((mode) => {
-          const isActive = activeMode === mode.id;
-          return (
-            <TouchableOpacity
-              key={mode.id}
-              style={[styles.modePill, isActive && styles.activeModePill]}
-              onPress={() => setActiveMode(mode.id)}
-              activeOpacity={0.8}
-            >
-              <Ionicons
-                name={mode.icon}
-                size={15}
-                color={isActive ? '#ffffff' : '#4b5563'}
-              />
-              <Text style={[styles.modeText, isActive && styles.activeModeText]}>
-                {mode.label}
-              </Text>
-            </TouchableOpacity>
-          );
-        })}
+      {MODES.map((mode) => {
+        const isActive = activeMode === mode.id;
+        return (
+          <TouchableOpacity
+            key={mode.id}
+            style={[
+              styles.modePill,
+              isActive && { backgroundColor: mode.color, shadowColor: mode.color, shadowOpacity: 0.3, shadowRadius: 6, elevation: 3 },
+            ]}
+            onPress={() => setActiveMode(mode.id)}
+            activeOpacity={0.8}
+          >
+            <Ionicons
+              name={isActive ? mode.icon : `${mode.icon}`}
+              size={17}
+              color={isActive ? '#ffffff' : mode.color}
+            />
+            <Text style={[styles.modeText, isActive && styles.activeModeText]}>
+              {mode.label}
+            </Text>
+          </TouchableOpacity>
+        );
+      })}
       </View>
 
       <TouchableOpacity
@@ -140,12 +143,12 @@ export default function App() {
         <Ionicons name="pricetag-outline" size={22} color="#1a73e8" />
       </View>
       <Text style={styles.emptyTitle}>
-        {activeStore ? "Ready when you are" : "Pick a store to start"}
+        {activeStore ? "Ready to scan" : "Pick a store to start"}
       </Text>
       <Text style={styles.emptySubtitle}>
         {activeStore
-          ? "Tap Scan Deals to pull this week's best offers."
-          : "Choose Rema 1000, Lidl, or Føtex above, then pick your focus."}
+          ? "Tap Scan Deals to pull this week's offers."
+          : "Choose Rema 1000, Lidl, or Føtex above."}
       </Text>
     </View>
   ) : null;
@@ -217,8 +220,8 @@ const styles = StyleSheet.create({
   switchContainer: {
     flexDirection: 'row',
     backgroundColor: '#e5e7eb',
-    borderRadius: 25,
-    padding: 4,
+    borderRadius: 28,
+    padding: 5,
     gap: 4,
     marginBottom: 20,
     width: '100%',
@@ -226,15 +229,15 @@ const styles = StyleSheet.create({
   },
   tab: {
     flex: 1,
-    paddingVertical: 10,
+    paddingVertical: 14,
     paddingHorizontal: 8,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: 21,
+    borderRadius: 22,
   },
   tabText: {
     color: '#4b5563',
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '600',
   },
   activeFotexTab: {
@@ -261,8 +264,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 6,
     backgroundColor: '#ffffff',
-    paddingVertical: 8,
-    paddingHorizontal: 14,
+    paddingVertical: 10,
+    paddingHorizontal: 16,
     borderRadius: 20,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 1 },

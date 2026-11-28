@@ -1,130 +1,119 @@
+import { useState } from 'react';
 import { View, Text, Image, StyleSheet } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 
 export default function ProductCard({ deal }) {
+    const [imageFailed, setImageFailed] = useState(false);
+
     const savings = Number(deal.savings) || 0;
     const originalPrice = Number(deal.normal_price) || 0;
-    const pricePerUnit = deal.price_per_unit;
+    const currentPrice = Number(deal.current_price) || 0;
 
     return (
-        <View style={styles.card}> 
-
+        <View style={styles.card}>
             <View style={styles.imageContainer}>
-                <Image 
-                source={{ uri: deal.image_url}}
-                style={styles.image}
-                resizeMode="contain"
-                />
+                {deal.image_url && !imageFailed ? (
+                    <Image
+                        source={{ uri: deal.image_url }}
+                        style={styles.image}
+                        resizeMode="contain"
+                        onError={() => setImageFailed(true)}
+                    />
+                ) : (
+                    <Ionicons name="image-outline" size={28} color="#9ca3af" />
+                )}
 
-            {/* Floating Savings Tag (if available) */}
-            {savings > 0 && (
-                <View style={styles.savings}>
-                    <Text style={styles.savingsText}>Save {savings} DKK</Text>
-                </View>
-            )}
+                {savings > 0 && (
+                    <View style={styles.savingsBadge}>
+                        <Text style={styles.savingsBadgeText}>Save {savings} DKK</Text>
+                    </View>
+                )}
             </View>
 
-            {/* PRODUCT DETAILS */}
             <View style={styles.infoContainer}>
                 <View>
                     <Text style={styles.name} numberOfLines={2}>
                         {deal.name}
                     </Text>
                     {deal.package_size ? (
-                        <Text style={styles.package_size}>{deal.package_size}</Text>
+                        <Text style={styles.packageSize}>{deal.package_size}</Text>
                     ) : null}
                 </View>
-                
-                {/* Price section */}
-                <View style={styles.priceSection}>
-                    <View style={styles.priceRow}>
-                        <Text style={styles.price}>{deal.current_price} DKK</Text>
 
-                        {/* Show original price if available */}
-                        {originalPrice > 0 ? (
+                <View>
+                    <View style={styles.priceRow}>
+                        <Text style={styles.price}>
+                            {deal.current_price}
+                            <Text style={styles.currency}> DKK</Text>
+                        </Text>
+                        {originalPrice > currentPrice ? (
                             <Text style={styles.originalPrice}>{originalPrice} DKK</Text>
                         ) : null}
                     </View>
-
-                    {/* Unit price directly underneath */}
-                    {pricePerUnit ? (
-                        <Text style={styles.pricePerUnit}>{pricePerUnit}</Text>
+                    {deal.price_per_unit ? (
+                        <Text style={styles.pricePerUnit}>{deal.price_per_unit}</Text>
                     ) : null}
                 </View>
             </View>
         </View>
-    )
+    );
 }
 
 const styles = StyleSheet.create({
     card: {
         width: '100%',
-        flexDirection: 'row', 
+        flexDirection: 'row',
         backgroundColor: '#ffffff',
         borderRadius: 16,
-        marginBottom: 16,
+        marginBottom: 12,
         padding: 12,
         shadowColor: '#000',
-        shadowOffset: { width: 0, height: 2 },
-        //shadowOpacity: 0.08,
-        borderWidth: 1,
-        borderColor: '#e5e7eb', // light gray border
-        shadowRadius: 6,
-        //elevation: 3, 
-        minHeight: 110,
+        shadowOffset: { width: 0, height: 1 },
+        shadowOpacity: 0.06,
+        shadowRadius: 4,
+        elevation: 2,
     },
     imageContainer: {
-        width: 105,
-        height: 105,
-        backgroundColor: '#f9fafb',
-        borderRadius: 8,
+        width: 100,
+        height: 100,
+        backgroundColor: '#f8f9fa',
+        borderRadius: 12,
         alignItems: 'center',
         justifyContent: 'center',
-        position: 'relative', // Allows savings tag to float on the image
     },
     image: {
-        width: '90%',
-        height: '90%',
+        width: '88%',
+        height: '88%',
     },
-    savings: {
+    savingsBadge: {
         position: 'absolute',
-        top: 6,
-        left: 6,
-        backgroundColor: '#dcfce7', // Soft mint/money green
-        paddingVertical: 2,
-        paddingHorizontal: 8,
-        borderRadius: 12, 
+        top: 5,
+        left: 5,
+        backgroundColor: '#e6f4ea',
+        paddingVertical: 1,
+        paddingHorizontal: 5,
+        borderRadius: 6,
     },
-    savingsText: {
-        color: '#166534', // Deep forest green
-        fontWeight: '800',
-        fontSize: 10,
-        textTransform: 'uppercase',
-        letterSpacing: 0.3,
+    savingsBadgeText: {
+        color: '#137333',
+        fontWeight: '600',
+        fontSize: 9,
     },
     infoContainer: {
-        flex: 1, // Fills the remaining width on the right
-        marginLeft: 12,
-        justifyContent: 'space-between', // Pushes title to top and price to bottom
+        flex: 1,
+        marginLeft: 14,
+        justifyContent: 'space-between',
     },
     name: {
         fontSize: 14,
-        flexShrink: 1,
-        fontWeight: '700',
-        color: '#1f2937',
-    },
-    description: {
-        fontSize: 12,
-        color: '#6b7280',
-        marginTop: 2,
-    },
-    package_size: {
-        fontSize: 13,
-        color: '#4b5563',
-        marginTop: 4,
         fontWeight: '500',
+        color: '#202124',
+        lineHeight: 19,
     },
-    priceSection: {
-        marginTop: 6,
+    packageSize: {
+        fontSize: 12,
+        color: '#5f6368',
+        marginTop: 2,
     },
     priceRow: {
         flexDirection: 'row',
@@ -132,19 +121,23 @@ const styles = StyleSheet.create({
         gap: 8,
     },
     price: {
-        fontSize: 17,
-        fontWeight: '800',
-        color: '#111827',
+        fontSize: 18,
+        fontWeight: '600',
+        color: '#202124',
+    },
+    currency: {
+        fontSize: 12,
+        fontWeight: '400',
+        color: '#5f6368',
     },
     originalPrice: {
         fontSize: 12,
-        color: '#9ca3af',
+        color: '#80868b',
         textDecorationLine: 'line-through',
     },
     pricePerUnit: {
-        fontSize: 11,
-        color: '#6b7280',
-        fontWeight: '500',
+        fontSize: 12,
+        color: '#5f6368',
         marginTop: 2,
     },
-})
+});

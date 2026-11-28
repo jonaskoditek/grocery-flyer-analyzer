@@ -11,7 +11,7 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#138000",
+        "backgroundColor": "#1a73e8",
         "foregroundImage": "./assets/android-icon-foreground.png"
       },
       "package": "com.jonaskoditek.mobile"
