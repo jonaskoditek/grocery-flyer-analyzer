@@ -58,6 +58,8 @@ class LLMOperator:
         compressed_deals_json = self._compress_deals_to_json(deals)
 
         user_request = self.prompt_presets.get(mode)
+        if user_request is None:
+            raise ValueError(f"Unsupported mode: {mode!r}. Use one of {list(self.prompt_presets)}.")
 
         if exclude_items:
             excluded_items_str = "\n".join(f"- {item}" for item in exclude_items)
