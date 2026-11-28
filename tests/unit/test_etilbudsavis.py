@@ -1,6 +1,8 @@
 from datetime import datetime, timedelta, timezone
 from unittest.mock import MagicMock
 
+import pytest
+
 from scrapers.etilbudsavis import EtilbudsavisClient
 
 
@@ -154,3 +156,136 @@ def test_get_all_flyer_deals_caches_per_catalog_prunes_expired_and_dedups():
     assert len(offer_calls) == 1
     assert "catalog_ids=cat_c" in offer_calls[0]
     assert set(cache.store["etilbudsavis_71c90"]["catalogs"].keys()) == {"cat_b", "cat_c"}
+
+
+@pytest.mark.parametrize(
+    ("item", "expected"),
+    [
+        (
+            {
+                "quantity": {"size": {"from": 500, "to": 500}, "unit": {"symbol": "g"}, "pieces": {"from": 1, "to": 1}},
+                "description": "",
+            },
+            "500 g",
+        ),
+        (
+            {
+                "quantity": {"size": {"from": 33, "to": 33}, "unit": {"symbol": "cl"}, "pieces": {"from": 24, "to": 24}},
+                "description": "",
+            },
+            "24 X 33 cl",
+        ),
+        (
+            {
+                "quantity": {"size": {"from": 500, "to": 750}, "unit": {"symbol": "g"}, "pieces": {"from": 1, "to": 1}},
+                "description": "",
+            },
+            "500 - 750 g",
+        ),
+        (
+            {
+                "quantity": {"size": {"from": None, "to": None}, "unit": {"symbol": "pcs"}, "pieces": {"from": 4, "to": 6}},
+                "description": "",
+            },
+            "4-6 pcs.",
+        ),
+        (
+            {
+                "quantity": {"size": {"from": None, "to": None}, "unit": {"symbol": None}, "pieces": {"from": 1, "to": 1}},
+                "description": "Frisk mælk 1.5 l i karton",
+            },
+            "1.5 l",
+        ),
+        (
+            {
+                "quantity": {"size": {"from": None, "to": None}, "unit": {"symbol": None}, "pieces": {"from": 1, "to": 1}},
+                "description": "Stegepande",
+            },
+            None,
+        ),
+    ],
+)
+def test_extract_package_size_variants(item, expected):
+    client = EtilbudsavisClient()
+    assert client.extract_package_size(item) == expected
+
+
+@pytest.mark.parametrize(
+    ("item", "price", "expected"),
+    [
+        (
+            {"description": "Pr. kg max. 49,90", "quantity": {}},
+            25.0,
+            "49.90 DKK/kg",
+        ),
+        (
+            {"description": "29.50 kr./l i denne uge", "quantity": {}},
+            15.0,
+            "29.50 DKK/l",
+        ),
+        (
+            {
+                "description": "",
+                "quantity": {
+                    "unit": {"si": {"symbol": "kg", "factor": 0.001}},
+                    "size": {"from": 500},
+                    "pieces": {"from": 1},
+                },
+            },
+            15.0,
+            "30.00 DKK/kg",
+        ),
+        (
+            {
+                "description": "",
+                "quantity": {
+                    "unit": {"si": {"symbol": "pcs", "factor": 1}},
+                    "size": {"from": 10},
+                    "pieces": {"from": 1},
+                },
+            },
+            25.0,
+            "2.50 DKK/stk.",
+        ),
+        (
+            {
+                "description": "",
+                "quantity": {"unit": {"si": {}}, "size": {"from": None}, "pieces": {"from": 1}},
+            },
+            20.0,
+            None,
+        ),
+    ],
+)
+def test_extract_price_per_unit_variants(item, price, expected):
+    client = EtilbudsavisClient()
+    assert client.extract_price_per_unit(item, price) == expected
+
+
+def test_fetch_catalog_offers_paginates_and_normalizes():
+    client = EtilbudsavisClient()
+    page_1 = [_make_offer(f"o{i}", f"Item {i}", 10.0) for i in range(100)]
+    no_discount_offer = _make_offer("o100", "Item 100", 20.0)
+    no_discount_offer["pricing"] = {"price": 20.0, "pre_price": 20.0}
+    page_2 = [no_discount_offer]
+
+    requested_urls = []
+
+    def fake_get(url):
+        requested_urls.append(url)
+        if "offset=0" in url:
+            return _mock_response(page_1)
+        return _mock_response(page_2)
+
+    client.session = MagicMock()
+    client.session.get.side_effect = fake_get
+
+    deals = client._fetch_catalog_offers("cat_1", "71c90")
+    assert len(deals) == 101
+    assert len(requested_urls) == 2
+    assert "offset=0" in requested_urls[0]
+    assert "offset=100" in requested_urls[1]
+    assert deals[0]["savings"] == 5.0
+    assert deals[0]["discount_pct"] == 33.3
+    assert deals[100]["normal_price"] is None
+    assert deals[100]["savings"] == 0.0

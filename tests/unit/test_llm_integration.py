@@ -63,3 +63,35 @@ def test_compress_deals_to_json_strips_unused_fields(llm_operator: LLMOperator):
             "price_per_unit": "15.00 DKK/kg",
         }
     ]
+
+
+def test_analyze_deals_with_llm_builds_prompt_with_exclusions(llm_operator: LLMOperator):
+    mock_interaction = MagicMock()
+    mock_interaction.output_text = '{"deals": []}'
+    llm_operator.client.interactions.create.return_value = mock_interaction
+
+    deals = [
+        {
+            "id": "101",
+            "name": "Skyr",
+            "current_price": 15.0,
+            "package_size": "1 kg",
+            "price_per_unit": "15.00 DKK/kg",
+        }
+    ]
+    exclude_items = [{"id": "w1", "name": "Havregryn"}]
+
+    result = llm_operator.analyze_deals_with_llm(deals=deals, mode="everyday", exclude_items=exclude_items)
+
+    assert result == '{"deals": []}'
+    llm_operator.client.interactions.create.assert_called_once()
+    prompt_sent = llm_operator.client.interactions.create.call_args.kwargs["input"]
+    assert "everyday household staples" in prompt_sent
+    assert "ALREADY FOUND DEALS (DO NOT INCLUDE THESE):" in prompt_sent
+    assert "Havregryn" in prompt_sent
+    assert '"name": "Skyr"' in prompt_sent
+
+
+def test_analyze_deals_with_llm_unknown_mode(llm_operator: LLMOperator):
+    with pytest.raises(ValueError, match="Unsupported mode"):
+        llm_operator.analyze_deals_with_llm(deals=[], mode="invalid_mode")
