@@ -25,23 +25,24 @@ const MODES = [
 export default function App() {
   const [dealsCache, setDealsCache] = useState({});
   const [activeStore, setActiveStore] = useState(null);
-  const [activeMode, setActiveMode] = useState("fitness");
+  const [activeMode, setActiveMode] = useState(null);
   const [errorMsg, setErrorMsg] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
 
   const cacheKey = `${activeStore}_${activeMode}`;
 
-  const getDeals = async (store) => {
+  const getDeals = async (store, mode) => {
     setIsLoading(true);
+    const key = `${store}_${mode}`;
     try {
-      const response = await fetch(`${API_BASE_URL}/${store}_deals?mode=${activeMode}`);
+      const response = await fetch(`${API_BASE_URL}/${store}_deals?mode=${mode}`);
 
       if (!response.ok) {
         throw new Error(`Server returned ${response.status}: ${response.statusText}`);
       }
 
       const json = await response.json();
-      setDealsCache(prev_object => ({ ...prev_object, [cacheKey]: json.deals }));
+      setDealsCache(prev_object => ({ ...prev_object, [key]: json.deals }));
       setErrorMsg(null);
     } catch (error) {
       console.error(error);
@@ -52,12 +53,13 @@ export default function App() {
   };
 
   const performDealAnalysis = () => {
-    if (activeStore) {
-      getDeals(activeStore);
+    if (activeStore && activeMode) {
+      getDeals(activeStore, activeMode);
     }
   };
 
-  const deals = activeStore && !isLoading ? (dealsCache[cacheKey] || []) : [];
+  const isScanDisabled = isLoading || !activeStore || !activeMode;
+  const deals = activeStore && activeMode && !isLoading ? (dealsCache[cacheKey] || []) : [];
 
   const listHeader = (
     <View style={styles.headerContainer}>
@@ -117,10 +119,10 @@ export default function App() {
       </View>
 
       <TouchableOpacity
-        style={[styles.scanButton, (isLoading || !activeStore) && styles.scanButtonDisabled]}
+        style={[styles.scanButton, isScanDisabled && styles.scanButtonDisabled]}
         onPress={performDealAnalysis}
         activeOpacity={0.85}
-        disabled={isLoading || !activeStore}
+        disabled={isScanDisabled}
       >
         <Text style={styles.scanButtonText}>
           {isLoading ? "Scanning..." : "Scan Deals"}
@@ -137,18 +139,29 @@ export default function App() {
     </View>
   );
 
+  let emptyTitle = "Ready to scan";
+  let emptySubtitle = "Tap Scan Deals to pull this week's offers.";
+  if (!activeStore && !activeMode) {
+    emptyTitle = "Pick a store and item focus";
+    emptySubtitle = "Choose Rema 1000, Lidl, or Føtex and an item focus above.";
+  } else if (!activeStore) {
+    emptyTitle = "Pick a store to start";
+    emptySubtitle = "Choose Rema 1000, Lidl, or Føtex above.";
+  } else if (!activeMode) {
+    emptyTitle = "Pick an item focus";
+    emptySubtitle = "Choose Fitness, Everyday, or Treats above.";
+  }
+
   const emptyState = !isLoading && !errorMsg ? (
     <View style={styles.emptyCard}>
       <View style={styles.emptyIconCircle}>
         <Ionicons name="pricetag-outline" size={22} color="#1a73e8" />
       </View>
       <Text style={styles.emptyTitle}>
-        {activeStore ? "Ready to scan" : "Pick a store to start"}
+        {emptyTitle}
       </Text>
       <Text style={styles.emptySubtitle}>
-        {activeStore
-          ? "Tap Scan Deals to pull this week's offers."
-          : "Choose Rema 1000, Lidl, or Føtex above."}
+        {emptySubtitle}
       </Text>
     </View>
   ) : null;
