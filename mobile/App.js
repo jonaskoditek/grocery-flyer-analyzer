@@ -1,4 +1,5 @@
 import { StatusBar } from 'expo-status-bar';
+import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { StyleSheet, Text, View, FlatList, TouchableOpacity, ActivityIndicator } from 'react-native';
 import { useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
@@ -167,23 +168,26 @@ export default function App() {
   ) : null;
 
   return (
-    <View style={styles.container}>
-      <FlatList
-        data={deals}
-        keyExtractor={(item, index) => `${item.id}-${index}`}
-        renderItem={({ item }) => <ProductCard deal={item} />}
-        ListHeaderComponent={listHeader}
-        ListEmptyComponent={emptyState}
-        style={styles.scrollBox}
-        contentContainerStyle={styles.scrollContent}
-        showsVerticalScrollIndicator={false}
-        initialNumToRender={10}
-        windowSize={5}
-        removeClippedSubviews={true}
-      />
+    <SafeAreaProvider>
+      <SafeAreaView style={styles.container} edges={['top']}>
 
-      <StatusBar style="auto" />
-    </View>
+        <FlatList
+          data={deals}
+          keyExtractor={(item, index) => `${item.id}-${index}`}
+          renderItem={({ item }) => <ProductCard deal={item} />}
+          ListHeaderComponent={listHeader}
+          ListEmptyComponent={emptyState}
+          style={styles.scrollBox}
+          contentContainerStyle={styles.scrollContainer}
+          showsVerticalScrollIndicator={false}
+          initialNumToRender={10}
+          windowSize={5}
+          removeClippedSubviews={true}
+        />
+
+        <StatusBar style="auto" />
+      </SafeAreaView>
+    </SafeAreaProvider>
   );
 }
 
@@ -191,7 +195,6 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#f3f4f6',
-    paddingTop: 72,
   },
   headerContainer: {
     alignItems: 'center',
@@ -359,9 +362,10 @@ const styles = StyleSheet.create({
   scrollBox: {
     width: '100%',
   },
-  scrollContent: {
+  scrollContainer: {
     paddingBottom: 60,
     paddingHorizontal: 14,
+    paddingTop: 60,
   },
   spinner: {
     marginTop: 32,
